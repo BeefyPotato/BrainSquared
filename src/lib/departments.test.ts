@@ -46,6 +46,10 @@ const nodes: KGNode[] = [
     id: 'sales-person', type: 'person', label: 'Sales person', content: '', context: '',
     status: 'approved', author: null, source: null, team: 'Sales',
   },
+  {
+    id: 'sales-orphan', type: 'project', label: 'Unconnected sales project', content: '', context: '',
+    status: 'approved', author: null, source: null, team: 'Sales',
+  },
 ];
 
 const edges: KGEdge[] = [

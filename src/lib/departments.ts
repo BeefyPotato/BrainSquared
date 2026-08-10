@@ -59,7 +59,17 @@ export function filterByDepartment(
   if (selection === 'shared') {
     return nodes.filter((node) => isSharedNode(node.id, nodes, edges));
   }
-  return nodes.filter((node) => normalizeDepartment(node.team) === selection);
+  const ownerAssetIds = new Set(nodes
+    .filter((node) => ASSET_TYPES.includes(node.type) && normalizeDepartment(node.team) === selection)
+    .map((node) => node.id));
+  const contextualIds = new Set<string>();
+  edges.forEach((edge) => {
+    if (ownerAssetIds.has(edge.from_node)) contextualIds.add(edge.to_node);
+    if (ownerAssetIds.has(edge.to_node)) contextualIds.add(edge.from_node);
+  });
+
+  return nodes.filter((node) => ownerAssetIds.has(node.id)
+    || (!ASSET_TYPES.includes(node.type) && contextualIds.has(node.id)));
 }
 
 export function groupAssetsByDepartment(nodes: KGNode[]): Record<Department, KGNode[]> {

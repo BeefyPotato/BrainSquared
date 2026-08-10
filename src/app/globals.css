@@ -302,7 +302,43 @@ button:disabled {
 .map-filters button { flex: 0 0 auto; height: 34px; padding: 0 11px; border: 1px solid #dce8e6; border-radius: 999px; color: #657b7a; background: rgba(255,255,255,0.78); font-size: 10px; font-weight: 700; }
 .map-filters button.is-active { border-color: #b6dfdb; color: #08777a; background: #e9f8f6; }
 
+.map-page.department-map-page { height: auto; min-height: calc(100vh - 68px); }
+.department-lens { display: flex; align-items: stretch; gap: 7px; overflow-x: auto; margin-bottom: 10px; padding: 1px 1px 5px; scrollbar-width: none; }
+.department-lens::-webkit-scrollbar { display: none; }
+.department-lens-button { --department-color: #08aeb1; min-width: 118px; flex: 1 0 auto; display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid #dce8e6; border-radius: 13px; color: #476463; background: rgba(255,255,255,0.8); text-align: left; transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background 180ms ease; }
+.department-lens-button:hover { transform: translateY(-1px); filter: none !important; }
+.department-lens-button.is-active { border-color: color-mix(in srgb, var(--department-color) 45%, #dce8e6); background: #ffffff; box-shadow: 0 8px 22px color-mix(in srgb, var(--department-color) 12%, transparent); }
+.department-lens-button > span:last-child { min-width: 0; }
+.department-lens-button strong,.department-lens-button small { display: block; white-space: nowrap; }
+.department-lens-button strong { color: #294849; font-size: 10px; }
+.department-lens-button small { margin-top: 2px; color: #78908f; font-size: 8.5px; }
+.department-dot { width: 10px; height: 10px; flex: 0 0 auto; border: 3px solid color-mix(in srgb, var(--department-color) 18%, white); border-radius: 50%; background: var(--department-color); box-sizing: content-box; }
+.company-lens { --department-color: #08aeb1; min-width: 144px; }
+.company-lens-mark { width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: #ffffff; background: #08aeb1; font-size: 9px; font-weight: 850; box-shadow: 0 0 0 4px #e5f8f7; }
+.shared-lens { --department-color: #267f83; min-width: 112px; }
+.shared-lens-mark { position: relative; width: 25px; height: 20px; flex: 0 0 auto; }
+.shared-lens-mark i { position: absolute; top: 3px; width: 13px; height: 13px; border: 2px solid #178d91; border-radius: 50%; background: rgba(230,250,250,0.8); }
+.shared-lens-mark i:first-child { left: 1px; }.shared-lens-mark i:last-child { right: 1px; }
+
+.department-overview { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 7px; margin-bottom: 10px; }
+.department-overview button { --department-color: #08aeb1; min-width: 0; padding: 9px 10px; border: 1px solid #e0ebe9; border-top: 2px solid var(--department-color); border-radius: 11px; background: #ffffff; text-align: left; transition: transform 180ms ease, box-shadow 180ms ease; }
+.department-overview button:hover { transform: translateY(-1px); box-shadow: 0 7px 18px rgba(36,76,76,0.07); filter: none !important; }
+.department-overview span,.department-overview strong,.department-overview small { display: block; }
+.department-overview span { color: var(--department-color); font-size: 16px; font-weight: 820; }
+.department-overview strong { overflow: hidden; margin-top: 1px; color: #365455; font-size: 9.5px; text-overflow: ellipsis; white-space: nowrap; }
+.department-overview small { overflow: hidden; margin-top: 3px; color: #839493; font-size: 7.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+.department-health { display: grid; grid-template-columns: minmax(190px,1.6fr) repeat(3,minmax(100px,0.7fr)); gap: 7px; margin-bottom: 10px; }
+.department-health > div { min-height: 52px; display: flex; flex-direction: column; justify-content: center; padding: 9px 12px; border: 1px solid #dfeae8; border-radius: 11px; background: #ffffff; }
+.department-health > div:not(.department-health-intro) { align-items: center; text-align: center; }
+.department-health span { color: #08777a; font-size: 17px; font-weight: 820; }
+.department-health small { margin-top: 2px; color: #7b8f8e; font-size: 8.5px; }
+.department-health-intro { background: linear-gradient(115deg,#f2fbfa,#ffffff) !important; }
+.department-health-intro strong { margin-top: 3px; color: #365455; font-size: 10.5px; }
+.help-company { background: #08aeb1; box-shadow: 0 0 0 5px rgba(8,174,177,0.1); }
+
 .memory-map-card-rich { overflow: hidden; }
+.department-constellation-card { height: clamp(540px,64vh,720px); flex: none; }
 .graph-stage { position: relative; width: 100%; height: 100%; }
 .constellation-stage { isolation: isolate; background: radial-gradient(circle at 50% 50%, rgba(8,174,177,0.055), transparent 30%), radial-gradient(circle at 28% 68%, rgba(111,99,217,0.035), transparent 24%); }
 .constellation-stage canvas { cursor: grab; }
@@ -355,6 +391,7 @@ button:disabled {
   .starter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .answer-grid { grid-template-columns: 1fr; }
   .command-search { min-width: 190px; }
+  .department-overview { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
 
 @media (max-width: 820px) {
@@ -377,6 +414,11 @@ button:disabled {
   .map-control-rail { right: 10px; top: auto; bottom: 10px; flex-direction: row; }
   .map-result-count { left: 10px; bottom: 12px; }
   .map-focus-actions { right: 10px; top: 10px; bottom: auto; }
+  .department-overview { display: flex; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .department-overview button { min-width: 132px; }
+  .department-health { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .department-health-intro { grid-column: 1 / -1; }
+  .department-constellation-card { height: 560px; }
   .node-drawer { right: 10px !important; top: 10px !important; bottom: 10px !important; width: min(370px,calc(100% - 20px)) !important; }
   .capture-columns { grid-template-columns: 1fr !important; }
   .librarian-role-grid { grid-template-columns: 1fr; }
@@ -401,6 +443,12 @@ button:disabled {
   .map-page-heading-rich { gap: 10px; margin-bottom: 10px; }
   .map-page-heading h1 { font-size: 20px; }
   .map-help-card { display: none; }
+  .department-lens-button { min-width: 112px; }
+  .company-lens { min-width: 138px; }
+  .department-health { grid-template-columns: repeat(3,minmax(90px,1fr)); }
+  .department-health > div { padding: 8px; }
+  .department-health small { font-size: 7.5px; }
+  .department-constellation-card { height: 520px; }
 }
 
 /* Visible hover feedback without fighting inline background styles */
