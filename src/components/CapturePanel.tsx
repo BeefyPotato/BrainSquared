@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import type { SourceKind, PipelineResult } from '@/lib/types';
+import { DEPARTMENTS, DEPARTMENT_META, type Department } from '@/lib/departments';
 import { IconMessage, IconHash, IconFileText, IconNote, IconUpload, IconSpinner, IconCheck, IconAlertTriangle, IconEdit, IconLayers, IconShield } from '@/components/icons';
 import { cardHeadStyle, cardStyle, color, font, heroStyle, heroSubStyle, heroTitleStyle, inputStyle, primaryButtonStyle, radius, space, tagStyle } from '@/components/theme';
 
@@ -25,11 +26,12 @@ const LABEL: React.CSSProperties = {
 export default function CapturePanel({ onDone, dataMode, onDemoCapture }: {
   onDone: () => void;
   dataMode: 'loading' | 'live' | 'demo';
-  onDemoCapture: (input: { text: string; uploader: string; sourceKind: SourceKind }) => string | null;
+  onDemoCapture: (input: { text: string; uploader: string; sourceKind: SourceKind; department: Department }) => string | null;
 }) {
   const [text, setText] = useState('');
   const [uploader, setUploader] = useState('');
   const [kind, setKind] = useState<SourceKind>('claude_conversation');
+  const [department, setDepartment] = useState<Department | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PipelineResult | null>(null);
   const [localResult, setLocalResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -37,11 +39,16 @@ export default function CapturePanel({ onDone, dataMode, onDemoCapture }: {
 
   async function submit() {
     if (!text.trim() || !uploader.trim()) return;
+    if (!department) {
+      setLocalResult({ ok: false, message: 'Choose a department before adding this knowledge.' });
+      return;
+    }
     setBusy(true); setResult(null); setLocalResult(null);
     if (dataMode !== 'live') {
-      const nodeId = onDemoCapture({ text, uploader, sourceKind: kind });
+      const nodeId = onDemoCapture({ text, uploader, sourceKind: kind, department });
       if (nodeId) {
         setText('');
+        setDepartment(null);
         setLocalResult({ ok: true, message: 'Added to company memory and waiting for C-Suite approval.' });
       } else {
         setLocalResult({ ok: false, message: 'That knowledge could not be added. Please check the fields and try again.' });
@@ -52,11 +59,11 @@ export default function CapturePanel({ onDone, dataMode, onDemoCapture }: {
     try {
       const res = await fetch('/api/ingest', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, uploader, sourceKind: kind, sourceName: `${kind} from ${uploader}` }),
+        body: JSON.stringify({ text, uploader, sourceKind: kind, sourceName: `${kind} from ${uploader}`, department }),
       });
       const json: PipelineResult = await res.json();
       setResult(json);
-      if (json.ok) { setText(''); onDone(); }
+      if (json.ok) { setText(''); setDepartment(null); onDone(); }
     } finally { setBusy(false); }
   }
 
@@ -123,6 +130,34 @@ export default function CapturePanel({ onDone, dataMode, onDemoCapture }: {
             <span style={tagStyle(color.brandSoft, color.brandText)}>{KINDS.find(k => k.v === kind)?.l}</span>
           </div>
           <div style={{ padding: 16 }}>
+            <fieldset className="capture-department-fieldset">
+              <legend>Which department owns this?</legend>
+              <p>Choose where this knowledge should appear in the library and memory map.</p>
+              <div className="capture-department-grid">
+                {DEPARTMENTS.map((name) => {
+                  const selected = department === name;
+                  const meta = DEPARTMENT_META[name];
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={selected}
+                      className={selected ? 'is-selected' : ''}
+                      style={{ '--department-color': meta.color, '--department-soft': meta.soft } as React.CSSProperties}
+                      onClick={() => {
+                        setDepartment(name);
+                        setLocalResult(null);
+                      }}
+                    >
+                      <span aria-hidden="true" />
+                      <strong>{name}</strong>
+                      {selected && <small>Selected</small>}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
             <label htmlFor="capture-name" style={LABEL}>Your name</label>
             <input
               id="capture-name"
@@ -153,7 +188,11 @@ export default function CapturePanel({ onDone, dataMode, onDemoCapture }: {
               <IconUpload size={14} /> Upload a file instead
             </button>
 
-            <button onClick={submit} disabled={busy} style={{ ...primaryButtonStyle(busy), width: '100%' }}>
+            <button
+              onClick={submit}
+              disabled={busy || !text.trim() || !uploader.trim() || !department}
+              style={{ ...primaryButtonStyle(busy || !text.trim() || !uploader.trim() || !department), width: '100%' }}
+            >
               {busy && <IconSpinner size={14} />}
               {busy ? 'The AI librarians are working…' : 'Add to company memory'}
             </button>

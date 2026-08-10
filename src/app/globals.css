@@ -554,6 +554,15 @@ button:disabled {
 .capture-result svg { flex: 0 0 auto; margin-top: 1px; }
 .capture-result.is-success { color: #17633f; background: #eaf8f0; }
 .capture-result.is-error { color: #8b4e16; background: #fff4df; }
+.capture-department-fieldset { min-width: 0; margin: 0 0 18px; padding: 0; border: 0; }
+.capture-department-fieldset legend { color: #294849; font-size: 12px; font-weight: 760; }
+.capture-department-fieldset > p { margin: 4px 0 10px; color: #718685; font-size: 10.5px; line-height: 1.45; }
+.capture-department-grid { min-width: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+.capture-department-grid button { --department-color: #08aeb1; --department-soft: #e6fafa; min-width: 0; min-height: 50px; display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 7px; padding: 8px 9px; border: 1px solid #dce8e6; border-radius: 11px; color: #496766; background: #fff; text-align: left; overflow-wrap: anywhere; transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease; }
+.capture-department-grid button > span { width: 8px; height: 8px; border-radius: 50%; background: var(--department-color); box-shadow: 0 0 0 4px var(--department-soft); }
+.capture-department-grid button strong { min-width: 0; font-size: 9.5px; line-height: 1.25; }
+.capture-department-grid button small { grid-column: 2; color: var(--department-color); font-size: 7.5px; font-weight: 800; }
+.capture-department-grid button.is-selected { border-color: var(--department-color); color: #234546; background: var(--department-soft); box-shadow: 0 0 0 2px color-mix(in srgb,var(--department-color) 15%,transparent); }
 .librarian-role-card { display: grid; grid-template-columns: 38px 1fr; gap: 11px; padding: 15px; border: 1px solid #dce9e7; border-radius: 15px; background: rgba(255,255,255,0.86); box-shadow: 0 8px 24px rgba(41,89,87,0.04); }
 .librarian-role-card > span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; }
 .librarian-role-card strong,.librarian-role-card b { display: block; }
@@ -603,6 +612,7 @@ button:disabled {
   .library-card-grid { grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); }
   .node-drawer { right: 10px !important; top: 10px !important; bottom: 10px !important; width: min(370px,calc(100% - 20px)) !important; }
   .capture-columns { grid-template-columns: 1fr !important; }
+  .capture-department-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .librarian-role-grid { grid-template-columns: 1fr; }
 }
 
@@ -624,6 +634,7 @@ button:disabled {
 }
 
 @media (max-width: 560px) {
+  .capture-department-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .app-header { gap: 8px; padding: 0 10px; }
   .header-leading { gap: 8px; }
   .header-leading .eyebrow { display: none; }

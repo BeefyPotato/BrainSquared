@@ -37,6 +37,7 @@ export interface IngestInput {
   uploader: string;
   sourceKind: SourceKind;
   sourceName: string;
+  department?: string;
 }
 
 export interface CouncilLogEntry {

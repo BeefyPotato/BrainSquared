@@ -2,6 +2,7 @@ import { llmJson, logAction } from './runner';
 import { SCRIBE_SYSTEM } from './prompts';
 import { getGraph, insertNodes, insertEdges, newId } from '../supabase';
 import type { IngestInput, KGNode, KGEdge, CouncilLogEntry, NodeType } from '../types';
+import { normalizeDepartment } from '../departments';
 
 interface ScribeOut {
   assets: { type: NodeType; label: string; content: string; context: string }[];
@@ -18,6 +19,7 @@ export async function runScribe(
   const { nodes: existing } = await getGraph();
   const nodes: KGNode[] = [];
   const edges: KGEdge[] = [];
+  const department = normalizeDepartment(input.department);
 
   const sourceNode: KGNode = {
     id: newId('src'), type: 'source', label: input.sourceName, content: input.text,
@@ -43,7 +45,7 @@ export async function runScribe(
       id: newId(a.type.slice(0, 2)), type: a.type, label: a.label,
       content: a.content, context: a.context, status: 'pending',
       author: input.uploader, source: { kind: input.sourceKind, name: input.sourceName },
-      team: person.team,
+      team: department,
     };
     nodes.push(n);
     assetIds.push(n.id);

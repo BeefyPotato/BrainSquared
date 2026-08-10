@@ -13,6 +13,7 @@ import {
   decideDemoKnowledge,
   editDemoKnowledge,
 } from '@/lib/demo-governance';
+import type { Department } from '@/lib/departments';
 import { getGraph, supabase } from '@/lib/supabase';
 import LivingThoughtIntro from '@/components/LivingThoughtIntro';
 import AppShell, { type AppView } from '@/components/AppShell';
@@ -118,7 +119,12 @@ export default function Home() {
     return `demo-${prefix}-${Date.now()}-${demoIdCounter.current}`;
   }
 
-  function onDemoCapture(input: { text: string; uploader: string; sourceKind: SourceKind }): string | null {
+  function onDemoCapture(input: {
+    text: string;
+    uploader: string;
+    sourceKind: SourceKind;
+    department: Department;
+  }): string | null {
     const result = captureDemoKnowledge(graph, {
       ...input,
       id: nextDemoId('capture'),
