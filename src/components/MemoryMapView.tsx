@@ -12,6 +12,7 @@ import {
 import GraphView from '@/components/GraphView';
 import BrandMark from '@/components/BrandMark';
 import NodeDrawer from '@/components/NodeDrawer';
+import type { DemoRole } from '@/lib/access';
 
 const CATEGORIES: { id: GraphCategory; label: string }[] = [
   { id: 'all', label: 'Everything' },
@@ -44,12 +45,18 @@ export default function MemoryMapView({
   onSelectNode,
   initialHighlightIds,
   onClearHighlight,
+  role,
+  dataMode,
+  onDemoEdit,
 }: {
   graph: { nodes: KGNode[]; edges: KGEdge[] };
   selectedNodeId: string | null;
   onSelectNode: (id: string | null) => void;
   initialHighlightIds: string[];
   onClearHighlight: () => void;
+  role: DemoRole;
+  dataMode: 'loading' | 'live' | 'demo';
+  onDemoEdit: (input: { nodeId: string; content: string; context: string; editor: string }) => string | null;
 }) {
   const [query, setQuery] = useState('');
   const [categories, setCategories] = useState<GraphCategory[]>(['all']);
@@ -251,6 +258,9 @@ export default function MemoryMapView({
             nodeId={selectedNodeId}
             onClose={() => onSelectNode(null)}
             onJump={(id) => onSelectNode(id)}
+            role={role}
+            dataMode={dataMode}
+            onDemoEdit={onDemoEdit}
           />
         )}
       </section>

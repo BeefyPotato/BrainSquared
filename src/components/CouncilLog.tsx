@@ -1,19 +1,27 @@
 'use client';
 import { useState } from 'react';
-import type { KGNode, KGEdge } from '@/lib/types';
+import { ASSET_TYPES, type KGNode, type KGEdge } from '@/lib/types';
 import { IconEdit, IconLayers, IconShield, IconScale, IconSpinner } from '@/components/icons';
 import { color, font, heroStyle, heroSubStyle, heroTitleStyle, primaryButtonStyle, radius, tagStyle } from '@/components/theme';
+import ApprovalQueue from '@/components/ApprovalQueue';
+import { getRoleCapabilities, type DemoRole } from '@/lib/access';
 
 const AGENT_ICON: Record<string, typeof IconEdit> = { scribe: IconEdit, curator: IconLayers, auditor: IconShield };
 // Verbatim type-family hues stay on the graph; these are their AA-readable text pairs.
 const AGENT_TEXT: Record<string, string> = { scribe: '#6d28d9', curator: '#a21caf', auditor: color.brandText };
 const AGENT_NAME: Record<string, string> = { scribe: 'Scribe', curator: 'Curator', auditor: 'Auditor' };
 
-export default function CouncilLog({ graph, onHighlight }: {
+export default function CouncilLog({ graph, onHighlight, role, dataMode, onDecision }: {
   graph: { nodes: KGNode[]; edges: KGEdge[] };
   onHighlight: (ids: string[]) => void;
+  role: DemoRole;
+  dataMode: 'loading' | 'live' | 'demo';
+  onDecision: (nodeId: string, decision: 'approve' | 'needs_changes') => string | null;
 }) {
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const capabilities = getRoleCapabilities(role);
+  const pending = graph.nodes.filter((node) => ASSET_TYPES.includes(node.type) && node.status === 'pending');
   const actions = graph.nodes
     .filter(n => n.type === 'agent_action')
     .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
@@ -26,8 +34,19 @@ export default function CouncilLog({ graph, onHighlight }: {
   }
 
   async function runCouncil() {
+    if (!capabilities.canRunReview) return;
+    setError('');
+    if (dataMode !== 'live') {
+      document.getElementById('approval-queue')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
     setBusy(true);
-    try { await fetch('/api/council', { method: 'POST' }); } finally { setBusy(false); }
+    try {
+      const response = await fetch('/api/council', { method: 'POST' });
+      if (!response.ok) setError('The company review could not be started. Please try again.');
+    } catch {
+      setError('The company review could not be started. Please try again.');
+    } finally { setBusy(false); }
   }
 
   function when(a: KGNode) {
@@ -51,6 +70,9 @@ export default function CouncilLog({ graph, onHighlight }: {
           {busy ? 'Reviewing company memory…' : 'Review company memory'}
         </button>
       </div>
+
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      <ApprovalQueue pending={pending} canDecide={capabilities.canDecidePending} dataMode={dataMode} onDecision={onDecision} />
 
       <div className="librarian-role-grid">
         {[

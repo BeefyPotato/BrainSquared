@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ASSET_TYPES, type KGEdge, type KGNode } from '@/lib/types';
 import { IconClose, IconEdit, IconSave, IconSpinner } from '@/components/icons';
 import ConnectionTrail from '@/components/ConnectionTrail';
+import { getRoleCapabilities, type DemoRole } from '@/lib/access';
 import {
   color,
   font,
@@ -18,11 +19,14 @@ import {
   tagStyle,
 } from '@/components/theme';
 
-export default function NodeDrawer({ graph, nodeId, onClose, onJump }: {
+export default function NodeDrawer({ graph, nodeId, onClose, onJump, role, dataMode, onDemoEdit }: {
   graph: { nodes: KGNode[]; edges: KGEdge[] };
   nodeId: string;
   onClose: () => void;
   onJump: (id: string) => void;
+  role: DemoRole;
+  dataMode: 'loading' | 'live' | 'demo';
+  onDemoEdit: (input: { nodeId: string; content: string; context: string; editor: string }) => string | null;
 }) {
   const node = graph.nodes.find((candidate) => candidate.id === nodeId);
   const [editing, setEditing] = useState(false);
@@ -30,12 +34,28 @@ export default function NodeDrawer({ graph, nodeId, onClose, onJump }: {
   const [context, setContext] = useState(node?.context ?? '');
   const [editor, setEditor] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   if (!node) return null;
   const editable = ASSET_TYPES.includes(node.type) && node.status !== 'superseded';
+  const canEdit = getRoleCapabilities(role).canEdit;
 
   async function save() {
-    if (!content.trim() || !editor.trim()) return;
+    setError('');
+    if (!content.trim() || !editor.trim()) {
+      setError('Add the knowledge and your name before saving.');
+      return;
+    }
+    if (dataMode !== 'live') {
+      const createdId = onDemoEdit({ nodeId, content, context, editor });
+      if (!createdId) {
+        setError('This knowledge could not be updated. It may already have a newer version.');
+        return;
+      }
+      setEditing(false);
+      onJump(createdId);
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch('/api/edit', {
@@ -44,10 +64,16 @@ export default function NodeDrawer({ graph, nodeId, onClose, onJump }: {
         body: JSON.stringify({ nodeId, content, context, editor }),
       });
       const json = await response.json();
+      if (!response.ok) {
+        setError('This knowledge could not be updated. Please try again.');
+        return;
+      }
       if (json.ok && json.createdNodeIds?.[0]) {
         setEditing(false);
         onJump(json.createdNodeIds[0]);
       }
+    } catch {
+      setError('This knowledge could not be updated. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -106,6 +132,7 @@ export default function NodeDrawer({ graph, nodeId, onClose, onJump }: {
             {busy ? 'Saving and checking…' : 'Save as a new version'}
           </button>
           <button onClick={() => setEditing(false)} style={{ ...secondaryButtonStyle, width: '100%' }}>Cancel</button>
+          {error && <p className="inline-error" role="alert">{error}</p>}
           <p style={{ fontSize: 10.5, color: color.textFaint, lineHeight: 1.5, marginTop: 8 }}>
             The old version stays viewable, and the AI librarians check your change against company standards.
           </p>
@@ -133,10 +160,13 @@ export default function NodeDrawer({ graph, nodeId, onClose, onJump }: {
             </div>
           )}
 
-          {editable && (
+          {editable && canEdit && (
             <button className="drawer-edit-button" onClick={() => setEditing(true)}>
               <IconEdit size={13} /> Improve this knowledge
             </button>
+          )}
+          {editable && !canEdit && (
+            <p className="permission-notice">C-Suite approval is required to edit company knowledge.</p>
           )}
         </>
       )}

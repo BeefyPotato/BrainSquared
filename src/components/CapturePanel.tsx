@@ -22,17 +22,33 @@ const LABEL: React.CSSProperties = {
   fontSize: 12, fontWeight: 700, color: color.textMuted, display: 'block', marginBottom: 6,
 };
 
-export default function CapturePanel({ onDone }: { onDone: () => void }) {
+export default function CapturePanel({ onDone, dataMode, onDemoCapture }: {
+  onDone: () => void;
+  dataMode: 'loading' | 'live' | 'demo';
+  onDemoCapture: (input: { text: string; uploader: string; sourceKind: SourceKind }) => string | null;
+}) {
   const [text, setText] = useState('');
   const [uploader, setUploader] = useState('');
   const [kind, setKind] = useState<SourceKind>('claude_conversation');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PipelineResult | null>(null);
+  const [localResult, setLocalResult] = useState<{ ok: boolean; message: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function submit() {
     if (!text.trim() || !uploader.trim()) return;
-    setBusy(true); setResult(null);
+    setBusy(true); setResult(null); setLocalResult(null);
+    if (dataMode !== 'live') {
+      const nodeId = onDemoCapture({ text, uploader, sourceKind: kind });
+      if (nodeId) {
+        setText('');
+        setLocalResult({ ok: true, message: 'Added to company memory and waiting for C-Suite approval.' });
+      } else {
+        setLocalResult({ ok: false, message: 'That knowledge could not be added. Please check the fields and try again.' });
+      }
+      setBusy(false);
+      return;
+    }
     try {
       const res = await fetch('/api/ingest', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -160,6 +176,12 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
                     ? `Captured ${result.createdNodeIds.length} assets · ${result.log.length} council actions — see Council Log`
                     : `Capture landed as pending — council will review (${result.error ?? 'agent error'})`}
                 </span>
+              </div>
+            )}
+            {localResult && (
+              <div className={`capture-result ${localResult.ok ? 'is-success' : 'is-error'}`} role="status">
+                {localResult.ok ? <IconCheck size={15} /> : <IconAlertTriangle size={15} />}
+                <span>{localResult.message}</span>
               </div>
             )}
           </div>

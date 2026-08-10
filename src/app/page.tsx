@@ -1,13 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ROLE_STORAGE_KEY,
   canAccessView,
   normalizeDemoRole,
   type DemoRole,
 } from '@/lib/access';
-import { ASSET_TYPES, type KGEdge, type KGNode } from '@/lib/types';
+import { ASSET_TYPES, type KGEdge, type KGNode, type SourceKind } from '@/lib/types';
+import {
+  captureDemoKnowledge,
+  decideDemoKnowledge,
+  editDemoKnowledge,
+} from '@/lib/demo-governance';
 import { getGraph, supabase } from '@/lib/supabase';
 import LivingThoughtIntro from '@/components/LivingThoughtIntro';
 import AppShell, { type AppView } from '@/components/AppShell';
@@ -32,6 +37,7 @@ export default function Home() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [highlightIds, setHighlightIds] = useState<string[]>([]);
   const [role, setRole] = useState<DemoRole>('employee');
+  const demoIdCounter = useRef(0);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -107,6 +113,40 @@ export default function Home() {
     setView('map');
   }, []);
 
+  function nextDemoId(prefix: string) {
+    demoIdCounter.current += 1;
+    return `demo-${prefix}-${Date.now()}-${demoIdCounter.current}`;
+  }
+
+  function onDemoCapture(input: { text: string; uploader: string; sourceKind: SourceKind }): string | null {
+    const result = captureDemoKnowledge(graph, {
+      ...input,
+      id: nextDemoId('capture'),
+      createdAt: new Date().toISOString(),
+    });
+    if (!result.ok) return null;
+    setGraph(result.graph);
+    return result.nodeId ?? null;
+  }
+
+  function onDemoEdit(input: { nodeId: string; content: string; context: string; editor: string }): string | null {
+    const result = editDemoKnowledge(graph, {
+      ...input,
+      newNodeId: nextDemoId('version'),
+      createdAt: new Date().toISOString(),
+    });
+    if (!result.ok) return null;
+    setGraph(result.graph);
+    return result.nodeId ?? null;
+  }
+
+  function onDemoDecision(nodeId: string, decision: 'approve' | 'needs_changes'): string | null {
+    const result = decideDemoKnowledge(graph, nodeId, decision);
+    if (!result.ok) return result.error ?? 'That decision could not be saved.';
+    setGraph(result.graph);
+    return null;
+  }
+
   return (
     <>
       {showIntro && <LivingThoughtIntro onComplete={() => setShowIntro(false)} />}
@@ -129,12 +169,19 @@ export default function Home() {
               onSelectNode={setSelectedNodeId}
               initialHighlightIds={highlightIds}
               onClearHighlight={() => setHighlightIds([])}
+              role={role}
+              dataMode={dataMode}
+              onDemoEdit={onDemoEdit}
             />
           )}
 
           {view === 'library' && <div className="standard-page"><LibraryPanel graph={graph} onSelect={openNode} /></div>}
-          {view === 'capture' && <div className="standard-page"><CapturePanel onDone={refetch} /></div>}
-          {view === 'librarians' && canAccessView(role, 'librarians') && <div className="standard-page"><CouncilLog graph={graph} onHighlight={highlightAndShow} /></div>}
+          {view === 'capture' && <div className="standard-page"><CapturePanel onDone={refetch} dataMode={dataMode} onDemoCapture={onDemoCapture} /></div>}
+          {view === 'librarians' && canAccessView(role, 'librarians') && (
+            <div className="standard-page">
+              <CouncilLog graph={graph} onHighlight={highlightAndShow} role={role} dataMode={dataMode} onDecision={onDemoDecision} />
+            </div>
+          )}
           {view === 'insights' && <div className="standard-page"><AnalyticsPanel graph={graph} /></div>}
         </AppShell>
       </div>
