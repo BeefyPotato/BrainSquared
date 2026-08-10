@@ -44,7 +44,7 @@ Changing from C-Suite to Employee while viewing a restricted screen returns the 
 | Explore the Memory Map | Yes | Yes |
 | Browse the Knowledge Library | Yes | Yes |
 | View Insights | Yes | Yes |
-| Submit new knowledge | Yes, always enters Awaiting approval | Yes, always enters Awaiting approval |
+| Submit new knowledge | Yes, submitted for review | Yes, submitted for review |
 | View AI librarian activity | No navigation entry | Yes |
 | View the approval queue | No | Yes |
 | Approve or mark pending knowledge as needing changes | No | Yes |
@@ -59,7 +59,7 @@ The Employee navigation contains Ask BrainSquared, Memory Map, Knowledge Library
 
 Knowledge details remain fully readable. Where a C-Suite user receives **Improve this knowledge**, an Employee sees a quiet notice: **C-Suite approval is required to edit company knowledge.** There is no disabled edit button.
 
-Employees can continue using Add Knowledge. Every submission is described as entering **Awaiting approval**. In local demo mode, submission creates a deterministic in-memory pending knowledge item using the supplied name, source kind, and text. It appears immediately in the library and map and remains available while the page stays open. Local demo submissions reset on a full browser refresh.
+Employees can continue using Add Knowledge. In local demo mode, every submission is described as entering **Awaiting approval** and creates a deterministic in-memory pending knowledge item using the supplied name, source kind, and text. It appears immediately in the library and map and remains available while the page stays open. Local demo submissions reset on a full browser refresh.
 
 Live-mode ingestion keeps its existing API and AI-librarian pipeline. This role feature does not change those backend contracts.
 
@@ -74,9 +74,11 @@ The AI librarians screen gains a **Waiting for approval** section above the exis
 
 Neither action deletes knowledge. The status label and pending count update immediately. If there are no pending items, the section says **Nothing is waiting for approval.** Existing librarian activity remains visible below it.
 
+Approve and Needs changes are local-demo actions. When live data is connected, these manual status buttons are omitted because the repository has no authenticated human-decision route. Live C-Suite users retain the existing AI review and versioned-edit actions, without changing their API contracts.
+
 C-Suite users see **Improve this knowledge** for active asset nodes. In demo mode, saving an edit creates a new pending version in local graph state, marks the previous version superseded, adds a `superseded_by` connection, and opens the new version. The edited version must then be approved through the same queue. In live mode, the existing `/api/edit` versioning route remains the implementation.
 
-Only C-Suite users see and can invoke **Review company memory** in the interface.
+Only C-Suite users see and can invoke **Review company memory** in the interface. In demo mode, it opens or focuses the local waiting queue without calling the live endpoint. In live mode, it retains the existing `/api/council` request.
 
 ## 7. Local Demo State
 
