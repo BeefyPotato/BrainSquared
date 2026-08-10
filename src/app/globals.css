@@ -304,6 +304,9 @@ button:disabled {
 
 .memory-map-card-rich { overflow: hidden; }
 .graph-stage { position: relative; width: 100%; height: 100%; }
+.constellation-stage { isolation: isolate; background: radial-gradient(circle at 50% 50%, rgba(8,174,177,0.055), transparent 30%), radial-gradient(circle at 28% 68%, rgba(111,99,217,0.035), transparent 24%); }
+.constellation-stage canvas { cursor: grab; }
+.constellation-stage canvas:active { cursor: grabbing; }
 .map-control-rail { position: absolute; right: 14px; top: 14px; z-index: 7; display: flex; flex-direction: column; gap: 5px; padding: 5px; border: 1px solid #d8e8e6; border-radius: 12px; background: rgba(255,255,255,0.9); box-shadow: 0 10px 28px rgba(36,84,83,0.09); backdrop-filter: blur(10px); }
 .map-control-rail button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; color: #42605f; background: transparent; font-size: 16px; }
 .map-control-rail button:hover { color: #08777a; background: #eaf8f6; filter: none !important; }
