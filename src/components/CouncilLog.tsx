@@ -40,16 +40,29 @@ export default function CouncilLog({ graph, onHighlight }: {
     <div style={{ fontFamily: font.family }}>
       <div style={heroStyle}>
         <div>
-          <h1 style={heroTitleStyle}>Council log</h1>
+          <h1 style={heroTitleStyle}>Meet your AI librarians</h1>
           <p style={heroSubStyle}>
-            Every agent verdict, in order — read directly off the graph, nothing hidden.
-            Click a verdict to trace it on the memory map.
+            Scribe captures useful ideas, Curator connects them, and Auditor keeps them aligned with company rules.
+            Every decision stays visible and traceable.
           </p>
         </div>
         <button onClick={runCouncil} disabled={busy} style={primaryButtonStyle(busy)}>
           {busy ? <IconSpinner size={14} /> : <IconScale size={15} />}
-          {busy ? 'Council in session…' : 'Run Council — re-review all knowledge'}
+          {busy ? 'Reviewing company memory…' : 'Review company memory'}
         </button>
+      </div>
+
+      <div className="librarian-role-grid">
+        {[
+          { name: 'Scribe', role: 'Finds reusable ideas', detail: 'Turns conversations and notes into clear knowledge.', Icon: IconEdit, tone: '#6d28d9' },
+          { name: 'Curator', role: 'Connects related work', detail: 'Finds duplicates and keeps the strongest version.', Icon: IconLayers, tone: '#a21caf' },
+          { name: 'Auditor', role: 'Checks company rules', detail: 'Explains what is trusted, flagged or needs review.', Icon: IconShield, tone: color.brandText },
+        ].map(({ name, role, detail, Icon, tone }) => (
+          <article key={name} className="librarian-role-card">
+            <span style={{ color: tone, background: `${tone}12` }}><Icon size={17} /></span>
+            <div><strong>{name}</strong><b>{role}</b><p>{detail}</p></div>
+          </article>
+        ))}
       </div>
 
       {actions.length === 0 && (
@@ -59,7 +72,7 @@ export default function CouncilLog({ graph, onHighlight }: {
             borderRadius: radius.lg, color: color.textMuted, fontSize: 13.5, background: color.surface2,
           }}
         >
-          No council activity yet — capture something, and the verdicts appear here.
+          No librarian activity yet — add something, and their decisions will appear here.
         </div>
       )}
 

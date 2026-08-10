@@ -31,10 +31,10 @@ export default function LibraryPanel({ graph, onSelect }: {
     <div style={{ fontFamily: font.family }}>
       <div style={heroStyle}>
         <div>
-          <h1 style={heroTitleStyle}>Capability library</h1>
+          <h1 style={heroTitleStyle}>Knowledge library</h1>
           <p style={heroSubStyle}>
-            Every live asset the firm has captured — structured know-how, not a document dump.
-            Click one to open it on the memory map.
+            Browse the useful prompts, workflows, lessons and decisions your company can reuse.
+            Open any item to see its story and connections.
           </p>
         </div>
       </div>
@@ -42,7 +42,7 @@ export default function LibraryPanel({ graph, onSelect }: {
       <input
         aria-label="Search the library"
         style={{ ...inputStyle, marginBottom: space.md, maxWidth: 460 }}
-        placeholder="Search prompts, workflows, lessons…"
+        placeholder="Search knowledge, people or teams…"
         value={query}
         onChange={e => setQuery(e.target.value)}
       />

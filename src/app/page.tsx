@@ -103,7 +103,7 @@ export default function Home() {
           {view === 'library' && <div className="standard-page"><LibraryPanel graph={graph} onSelect={openNode} /></div>}
           {view === 'capture' && <div className="standard-page"><CapturePanel onDone={refetch} /></div>}
           {view === 'librarians' && <div className="standard-page"><CouncilLog graph={graph} onHighlight={highlightAndShow} /></div>}
-          {view === 'insights' && <div className="standard-page"><AnalyticsPanel /></div>}
+          {view === 'insights' && <div className="standard-page"><AnalyticsPanel graph={graph} /></div>}
         </AppShell>
       </div>
     </>

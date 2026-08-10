@@ -13,9 +13,9 @@ const KINDS: { v: SourceKind; l: string; hint: string; icon: typeof IconMessage 
 ];
 
 const COUNCIL_STEPS: { icon: typeof IconEdit; c: string; title: string; text: string }[] = [
-  { icon: IconEdit, c: '#6d28d9', title: 'The Scribe distills', text: 'Pulls out the reusable pieces — prompts, workflows, lessons — and keeps why they worked.' },
-  { icon: IconLayers, c: '#a21caf', title: 'The Curator organizes', text: 'Merges duplicates with what the firm already knows and links related work.' },
-  { icon: IconShield, c: color.brandText, title: 'The Auditor checks', text: 'Reviews everything against current firm standards and decisions, and explains its verdict.' },
+  { icon: IconEdit, c: '#6d28d9', title: 'Scribe finds the useful parts', text: 'Pulls out reusable prompts, workflows and lessons — including why they worked.' },
+  { icon: IconLayers, c: '#a21caf', title: 'Curator connects them', text: 'Spots repeated ideas and links them to what your company already knows.' },
+  { icon: IconShield, c: color.brandText, title: 'Auditor checks the rules', text: 'Checks new knowledge against current company standards and explains every decision.' },
 ];
 
 const LABEL: React.CSSProperties = {
@@ -55,9 +55,9 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
     <div style={{ fontFamily: font.family }}>
       <div style={heroStyle}>
         <div>
-          <h1 style={heroTitleStyle}>Capture knowledge</h1>
+          <h1 style={heroTitleStyle}>Add knowledge</h1>
           <p style={heroSubStyle}>
-            Drop in the exhaust of AI work — conversations, threads, configs. Nothing to write up; the Council does the rest.
+            Paste something your team already created. BrainSquared finds what is worth keeping, then connects and checks it for you.
           </p>
         </div>
       </div>
@@ -97,12 +97,12 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
         })}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)', gap: 16, alignItems: 'start' }}>
+      <div className="capture-columns" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)', gap: 16, alignItems: 'start' }}>
         <section style={cardStyle}>
           <div style={cardHeadStyle}>
             <div>
-              <strong style={{ fontSize: 14, display: 'block' }}>What did you learn?</strong>
-              <small style={{ fontSize: 12, color: color.textMuted }}>You choose exactly what goes in.</small>
+              <strong style={{ fontSize: 14, display: 'block' }}>Add what you already have</strong>
+              <small style={{ fontSize: 12, color: color.textMuted }}>A conversation, decision, lesson or useful setup.</small>
             </div>
             <span style={tagStyle(color.brandSoft, color.brandText)}>{KINDS.find(k => k.v === kind)?.l}</span>
           </div>
@@ -116,11 +116,11 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
               onChange={e => setUploader(e.target.value)}
             />
 
-            <label htmlFor="capture-text" style={LABEL}>Raw text</label>
+            <label htmlFor="capture-text" style={LABEL}>Conversation, notes or instructions</label>
             <textarea
               id="capture-text"
               style={{ ...inputStyle, height: 200, resize: 'vertical', marginBottom: 8, lineHeight: 1.55 }}
-              placeholder="Paste raw text…"
+              placeholder="Paste it here — no tidying needed…"
               value={text}
               onChange={e => setText(e.target.value)}
             />
@@ -139,7 +139,7 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
 
             <button onClick={submit} disabled={busy} style={{ ...primaryButtonStyle(busy), width: '100%' }}>
               {busy && <IconSpinner size={14} />}
-              {busy ? 'The Council is reviewing…' : 'Capture into memory'}
+              {busy ? 'The AI librarians are working…' : 'Add to company memory'}
             </button>
 
             {result && (
@@ -168,8 +168,8 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
         <aside style={cardStyle}>
           <div style={cardHeadStyle}>
             <div>
-              <strong style={{ fontSize: 14, display: 'block' }}>What happens next</strong>
-              <small style={{ fontSize: 12, color: color.textMuted }}>Three AI librarians review every capture.</small>
+              <strong style={{ fontSize: 14, display: 'block' }}>BrainSquared does the organising</strong>
+              <small style={{ fontSize: 12, color: color.textMuted }}>Three AI librarians help every new idea.</small>
             </div>
           </div>
           <div style={{ padding: 16, display: 'grid', gap: 14 }}>
@@ -196,7 +196,7 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
                 fontSize: 12.5, color: color.text, lineHeight: 1.5,
               }}
             >
-              Every verdict shows up in the Council Log and on the memory map — nothing is changed silently.
+              Every decision appears in AI librarians and on the memory map — nothing changes silently.
             </div>
           </div>
         </aside>

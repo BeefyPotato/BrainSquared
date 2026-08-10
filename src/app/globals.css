@@ -338,6 +338,14 @@ button:disabled {
 .connection-list svg { color: #0a9296; }
 .connection-edge { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #08aeb1; box-shadow: 0 0 0 3px rgba(8,174,177,0.09); }.connection-authored_by{background:#3b82f6}.connection-derived_from{background:#8b5cf6}.connection-governs,.connection-contradicts{background:#ef8b5b}.connection-reviewed_by{background:#d946ef}
 
+.librarian-role-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; margin-bottom: 18px; }
+.librarian-role-card { display: grid; grid-template-columns: 38px 1fr; gap: 11px; padding: 15px; border: 1px solid #dce9e7; border-radius: 15px; background: rgba(255,255,255,0.86); box-shadow: 0 8px 24px rgba(41,89,87,0.04); }
+.librarian-role-card > span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; }
+.librarian-role-card strong,.librarian-role-card b { display: block; }
+.librarian-role-card strong { color: #213f40; font-size: 12.5px; }
+.librarian-role-card b { margin-top: 3px; color: #536c6b; font-size: 10.5px; }
+.librarian-role-card p { margin: 5px 0 0; color: #718685; font-size: 9.5px; line-height: 1.45; }
+
 .mobile-scrim { display: none; }
 
 @media (max-width: 1100px) {
@@ -367,6 +375,8 @@ button:disabled {
   .map-result-count { left: 10px; bottom: 12px; }
   .map-focus-actions { right: 10px; top: 10px; bottom: auto; }
   .node-drawer { right: 10px !important; top: 10px !important; bottom: 10px !important; width: min(370px,calc(100% - 20px)) !important; }
+  .capture-columns { grid-template-columns: 1fr !important; }
+  .librarian-role-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 560px) {
