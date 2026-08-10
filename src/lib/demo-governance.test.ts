@@ -41,7 +41,7 @@ test('capture adds one pending local lesson without mutating company memory', ()
   assert.equal(captured.nodeId, 'demo-capture-1');
   assert.equal(graph.nodes.length, 1);
   assert.equal(graph.edges.length, 0);
-  assert.deepEqual(captured.graph.nodes[1], {
+  assert.deepEqual(captured.graph.nodes.find((node) => node.id === 'demo-capture-1'), {
     id: 'demo-capture-1',
     type: 'lesson',
     label: 'Customer handoff checklist',
@@ -53,8 +53,62 @@ test('capture adds one pending local lesson without mutating company memory', ()
     team: 'Customer',
     created_at: '2026-08-10T08:00:00.000Z',
   });
+  assert.deepEqual(captured.graph.nodes.find((node) => node.type === 'person' && node.label === 'Alex Employee'), {
+    id: 'demo-person:demo-capture-1',
+    type: 'person',
+    label: 'Alex Employee',
+    content: '',
+    context: '',
+    status: 'approved',
+    author: null,
+    source: null,
+    team: 'Customer',
+    created_at: '2026-08-10T08:00:00.000Z',
+  });
+  assert.deepEqual(captured.graph.edges, [{
+    id: 'demo-author:demo-capture-1:demo-person:demo-capture-1',
+    from_node: 'demo-capture-1',
+    to_node: 'demo-person:demo-capture-1',
+    type: 'authored_by',
+  }]);
   assert.notEqual(captured.graph.nodes, graph.nodes);
   assert.notEqual(captured.graph.edges, graph.edges);
+});
+
+test('capture reuses an existing person by trimmed case-insensitive name', () => {
+  const existingPerson: KGNode = {
+    id: 'person-alex',
+    type: 'person',
+    label: 'Alex Employee',
+    content: 'Senior consultant',
+    context: '',
+    status: 'approved',
+    author: null,
+    source: null,
+    team: 'Sales',
+    created_at: '2026-08-01T08:00:00.000Z',
+  };
+  const graph: KnowledgeGraph = { nodes: [workflow, existingPerson], edges: [] };
+
+  const captured = captureDemoKnowledge(graph, {
+    id: 'demo-capture-2',
+    text: 'Marketing launch review',
+    uploader: '  alex employee  ',
+    sourceKind: 'manual',
+    department: 'Marketing',
+    createdAt: '2026-08-10T08:00:00.000Z',
+  });
+
+  assert.equal(captured.ok, true);
+  assert.equal(captured.graph.nodes.filter((node) => node.type === 'person').length, 1);
+  assert.equal(captured.graph.nodes.find((node) => node.id === 'person-alex'), existingPerson);
+  assert.deepEqual(captured.graph.edges, [{
+    id: 'demo-author:demo-capture-2:person-alex',
+    from_node: 'demo-capture-2',
+    to_node: 'person-alex',
+    type: 'authored_by',
+  }]);
+  assert.equal(captured.graph.nodes.find((node) => node.id === 'person-alex')?.team, 'Sales');
 });
 
 test('capture assigns the explicitly selected department instead of a fallback', () => {

@@ -53,10 +53,35 @@ export function captureDemoKnowledge(
     team: input.department,
     created_at: input.createdAt,
   };
+  const existingPerson = graph.nodes.find((candidate) => (
+    candidate.type === 'person'
+    && candidate.label.trim().toLocaleLowerCase() === uploader.toLocaleLowerCase()
+  ));
+  const person: KGNode = existingPerson ?? {
+    id: `demo-person:${input.id}`,
+    type: 'person',
+    label: uploader,
+    content: '',
+    context: '',
+    status: 'approved',
+    author: null,
+    source: null,
+    team: input.department,
+    created_at: input.createdAt,
+  };
+  const authorEdge: KGEdge = {
+    id: `demo-author:${node.id}:${person.id}`,
+    from_node: node.id,
+    to_node: person.id,
+    type: 'authored_by',
+  };
 
   return {
     ok: true,
-    graph: { nodes: [...graph.nodes, node], edges: [...graph.edges] },
+    graph: {
+      nodes: existingPerson ? [...graph.nodes, node] : [...graph.nodes, person, node],
+      edges: [...graph.edges, authorEdge],
+    },
     nodeId: node.id,
   };
 }
