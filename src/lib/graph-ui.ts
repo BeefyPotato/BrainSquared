@@ -17,6 +17,19 @@ const CATEGORY_TYPES: Record<Exclude<GraphCategory, 'all'>, NodeType[]> = {
   activity: ['agent_action'],
 };
 
+export function getGraphNodeLabelPresentation(
+  node: KGNode,
+  globalScale: number,
+  emphasized: boolean,
+): { text: string; fontSize: number; fontWeight: 560 | 700 } {
+  const maxLength = 24;
+  return {
+    text: node.label.length > maxLength ? `${node.label.slice(0, maxLength - 1)}…` : node.label,
+    fontSize: Math.max(4.2, 10.5 / globalScale),
+    fontWeight: emphasized ? 700 : 560,
+  };
+}
+
 export function filterGraphNodes(
   nodes: KGNode[],
   query: string,

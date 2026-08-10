@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { KGEdge, KGNode } from './types';
-import { buildConnectionTrail, filterGraphNodes, getFocusIds } from './graph-ui';
+import {
+  buildConnectionTrail,
+  filterGraphNodes,
+  getFocusIds,
+  getGraphNodeLabelPresentation,
+} from './graph-ui';
 
 const nodes: KGNode[] = [
   {
@@ -59,4 +64,22 @@ test('connection trail translates graph edges into plain language', () => {
 test('connection trail omits edges whose related node is unavailable', () => {
   const orphanEdge: KGEdge = { id: 'e-missing', from_node: 'wf-review', to_node: 'missing', type: 'supports' };
   assert.deepEqual(buildConnectionTrail('wf-review', nodes, [...edges, orphanEdge]).length, 2);
+});
+
+test('every graph item gets a readable zoom-aware label', () => {
+  const cases: KGNode[] = [
+    { ...nodes[1], type: 'person', label: 'Kyna Quek' },
+    { ...nodes[1], type: 'project', label: 'Project Atlas' },
+    { ...nodes[0], type: 'lesson', label: 'Customer handoff checklist' },
+    { ...nodes[1], type: 'source', label: 'Local demo submission' },
+    { ...nodes[1], type: 'agent_action', label: 'Scribe captured lesson' },
+  ];
+
+  assert.deepEqual(
+    cases.map((node) => getGraphNodeLabelPresentation(node, 2, false).text),
+    ['Kyna Quek', 'Project Atlas', 'Customer handoff checkl…', 'Local demo submission', 'Scribe captured lesson'],
+  );
+  assert.equal(getGraphNodeLabelPresentation(cases[0], 2, false).fontWeight, 560);
+  assert.equal(getGraphNodeLabelPresentation(cases[0], 2, true).fontWeight, 700);
+  assert.equal(getGraphNodeLabelPresentation(cases[0], 2, false).fontSize, 5.25);
 });

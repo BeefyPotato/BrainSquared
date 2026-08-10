@@ -12,6 +12,7 @@ import {
   type Department,
   type DepartmentSelection,
 } from '@/lib/departments';
+import { getGraphNodeLabelPresentation } from '@/lib/graph-ui';
 import { color } from '@/components/theme';
 import type { ForceGraphMethods, ForceGraphProps, LinkObject, NodeObject } from 'react-force-graph-2d';
 
@@ -67,10 +68,6 @@ const NODE_RADIUS: Record<string, number> = {
   decision: 5.8,
   standard: 5.8,
 };
-
-function truncateLabel(value: string, max: number) {
-  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
-}
 
 function syntheticNode(
   id: string,
@@ -449,18 +446,13 @@ export default function GraphView({
             context.globalAlpha = opacity;
           }
 
-          const departmentIsFocused = activeDepartment !== 'all';
-          const important = hoveredId === node.id
-            || activeIds.has(node.id)
-            || (departmentIsFocused && isNodeActive(node) && ['workflow', 'prompt', 'standard', 'person'].includes(node.type));
-          if (important) {
-            const fontSize = Math.max(4.2, 10.5 / globalScale);
-            context.font = `${activeIds.has(node.id) ? 700 : 560} ${fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
-            context.textAlign = 'center';
-            context.textBaseline = 'top';
-            context.fillStyle = '#29484a';
-            context.fillText(truncateLabel(node.label, 24), x, y + radius + 3);
-          }
+          const emphasized = hoveredId === node.id || activeIds.has(node.id);
+          const label = getGraphNodeLabelPresentation(node, globalScale, emphasized);
+          context.font = `${label.fontWeight} ${label.fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
+          context.textAlign = 'center';
+          context.textBaseline = 'top';
+          context.fillStyle = '#29484a';
+          context.fillText(label.text, x, y + radius + 3);
           context.restore();
         }}
       />
