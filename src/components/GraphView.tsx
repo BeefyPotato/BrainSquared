@@ -436,9 +436,10 @@ export default function GraphView({
             context.globalAlpha = opacity;
           }
 
+          const departmentIsFocused = activeDepartment !== 'all';
           const important = hoveredId === node.id
             || activeIds.has(node.id)
-            || (isNodeActive(node) && ['workflow', 'prompt', 'standard', 'person'].includes(node.type));
+            || (departmentIsFocused && isNodeActive(node) && ['workflow', 'prompt', 'standard', 'person'].includes(node.type));
           if (important) {
             const fontSize = Math.max(4.2, 10.5 / globalScale);
             context.font = `${activeIds.has(node.id) ? 700 : 560} ${fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
