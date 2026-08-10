@@ -8,7 +8,7 @@ import { IconArrowUpRight, IconBook, IconLink, IconSpinner } from '@/components/
 const SUGGESTIONS = [
   'What should I reuse for a retail market-entry study?',
   'Which workflows need a senior review?',
-  'What has the Strategy team learned recently?',
+  'What has the Customer team learned recently?',
   'Show me the most trusted client research prompt.',
 ];
 

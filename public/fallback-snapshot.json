@@ -9,7 +9,7 @@
       "status": "approved",
       "author": null,
       "source": null,
-      "team": "Strategy",
+      "team": "Back Office",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -21,7 +21,7 @@
       "status": "approved",
       "author": null,
       "source": null,
-      "team": "Strategy",
+      "team": "Sales",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -33,7 +33,7 @@
       "status": "approved",
       "author": null,
       "source": null,
-      "team": "Diligence",
+      "team": "Deals",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -45,7 +45,7 @@
       "status": "approved",
       "author": null,
       "source": null,
-      "team": "Diligence",
+      "team": "Operations",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -57,7 +57,7 @@
       "status": "approved",
       "author": null,
       "source": null,
-      "team": "Digital",
+      "team": "Customer",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -69,7 +69,7 @@
       "status": "approved",
       "author": null,
       "source": null,
-      "team": "Digital",
+      "team": "Marketing",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -81,7 +81,7 @@
       "status": "approved",
       "author": null,
       "source": null,
-      "team": "Strategy",
+      "team": "Marketing",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -93,7 +93,7 @@
       "status": "approved",
       "author": null,
       "source": null,
-      "team": "Diligence",
+      "team": "Deals",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -108,7 +108,7 @@
         "kind": "manual",
         "name": "prompt library"
       },
-      "team": "Strategy",
+      "team": "Marketing",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -123,7 +123,7 @@
         "kind": "manual",
         "name": "prompt library"
       },
-      "team": "Strategy",
+      "team": "Sales",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -138,7 +138,7 @@
         "kind": "claude_conversation",
         "name": "harbor-interviews chat"
       },
-      "team": "Diligence",
+      "team": "Intelligence",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -153,7 +153,7 @@
         "kind": "chatgpt_export",
         "name": "swot-experiments"
       },
-      "team": "Digital",
+      "team": "Marketing",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -168,7 +168,7 @@
         "kind": "manual",
         "name": "ops wiki"
       },
-      "team": "Diligence",
+      "team": "Operations",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -183,7 +183,7 @@
         "kind": "manual",
         "name": "ops wiki"
       },
-      "team": "Diligence",
+      "team": "Deals",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -198,7 +198,7 @@
         "kind": "manual",
         "name": "ops wiki"
       },
-      "team": "Strategy",
+      "team": "Operations",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -213,7 +213,7 @@
         "kind": "config_file",
         "name": "extraction-agent.yaml"
       },
-      "team": "Diligence",
+      "team": "Intelligence",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -228,7 +228,7 @@
         "kind": "claude_conversation",
         "name": "falcon-research chat"
       },
-      "team": "Strategy",
+      "team": "Intelligence",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -243,7 +243,7 @@
         "kind": "claude_conversation",
         "name": "falcon-research chat"
       },
-      "team": "Strategy",
+      "team": "Marketing",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -258,7 +258,7 @@
         "kind": "slack_thread",
         "name": "#project-falcon"
       },
-      "team": "Digital",
+      "team": "Customer",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -273,7 +273,7 @@
         "kind": "slack_thread",
         "name": "#project-harbor"
       },
-      "team": "Diligence",
+      "team": "Intelligence",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -288,7 +288,7 @@
         "kind": "manual",
         "name": "partner memo 2026-02"
       },
-      "team": "Strategy",
+      "team": "Customer",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -303,7 +303,7 @@
         "kind": "manual",
         "name": "partner memo 2025-11"
       },
-      "team": "Strategy",
+      "team": "Intelligence",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -318,7 +318,7 @@
         "kind": "manual",
         "name": "DD practice guide"
       },
-      "team": "Diligence",
+      "team": "Deals",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -333,7 +333,7 @@
         "kind": "manual",
         "name": "partner meeting 2026-03"
       },
-      "team": "Strategy",
+      "team": "Back Office",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -348,7 +348,7 @@
         "kind": "manual",
         "name": "partner meeting 2026-01"
       },
-      "team": "Strategy",
+      "team": "Sales",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -363,7 +363,7 @@
         "kind": "manual",
         "name": "partner meeting 2026-04"
       },
-      "team": "Strategy",
+      "team": "Customer",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     },
     {
@@ -378,7 +378,7 @@
         "kind": "claude_conversation",
         "name": "falcon-research chat"
       },
-      "team": "Strategy",
+      "team": "Marketing",
       "created_at": "2026-07-11T21:23:16.59568+00:00"
     }
   ],

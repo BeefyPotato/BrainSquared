@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { KGEdge, KGNode } from './types';
+import { readFileSync } from 'node:fs';
+import { ASSET_TYPES, type KGEdge, type KGNode } from './types';
 import {
   DEPARTMENTS,
   buildConstellationLayout,
@@ -9,6 +10,7 @@ import {
   groupAssetsByDepartment,
   isSharedNode,
   normalizeDepartment,
+  type Department,
 } from './departments';
 
 const nodes: KGNode[] = [
@@ -94,4 +96,28 @@ test('constellation layout is complete, finite, and deterministic', () => {
   );
   assert.equal(first.length, 1 + DEPARTMENTS.length + nodes.length);
   assert.equal(first.every((position) => Number.isFinite(position.x) && Number.isFinite(position.y)), true);
+});
+
+test('local seed and fallback data cover every approved department', () => {
+  const loadGraph = (relativePath: string) => JSON.parse(
+    readFileSync(new URL(relativePath, import.meta.url), 'utf8'),
+  ) as { nodes: KGNode[]; edges: KGEdge[] };
+  const graphs = [
+    loadGraph('../../data/seed.json'),
+    loadGraph('../../public/fallback-snapshot.json'),
+  ];
+
+  for (const graph of graphs) {
+    assert.equal(
+      graph.nodes.every((node) => DEPARTMENTS.includes(node.team as Department)),
+      true,
+    );
+    const assetDepartments = new Set(
+      graph.nodes.filter((node) => ASSET_TYPES.includes(node.type)).map((node) => node.team),
+    );
+    assert.deepEqual(
+      [...DEPARTMENTS].filter((department) => !assetDepartments.has(department)),
+      [],
+    );
+  }
 });
