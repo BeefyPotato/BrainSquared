@@ -1,7 +1,7 @@
 # BrainSquared Light Experience Redesign
 
 **Date:** 2026-08-10  
-**Status:** Approved visual direction; implementation pending  
+**Status:** Approved visual direction and department constellation; implementation pending  
 **Product:** BrainSquared organizational AI memory
 
 ## 1. Objective
@@ -49,7 +49,23 @@ The top bar shows the current section, a compact searchable command field, the c
 
 ## 5. Memory map
 
-The map is the visual centerpiece. It occupies a large rounded canvas with a subtle dot grid and restrained cyan glow. It keeps the existing force-directed graph and status/type colors required by the repository, but adds a clear interaction layer:
+The map is the visual centerpiece. It uses a light **Department Constellation** layout inspired by the supplied radial reference: BrainSquared is the central company-memory hub, seven department hubs form a balanced ring around it, and knowledge branches outward from its owning department. The department set is fixed for the demo:
+
+1. Sales
+2. Marketing
+3. Operations
+4. Customer
+5. Intelligence
+6. Deals
+7. Back Office
+
+“Shared knowledge” is a cross-department filter and visual bridge, not an eighth department. Knowledge connected to multiple departments appears under its primary owner while visible links connect it to the other relevant department hubs.
+
+The constellation occupies a large rounded canvas with a subtle dot grid, warm-white background, restrained cyan glow, and a distinct accessible accent for each department. Large department names sit outside the graph ring, with a short item count beneath each label. The graph preserves existing node types and statuses, but department color becomes the dominant grouping cue.
+
+The primary interaction is a department lens. Hovering or focusing a department gently expands its branch and fades unrelated branches. Clicking a department holds that focus, fits its knowledge into view, and updates the supporting summary. Clicking the central BrainSquared hub returns to the complete company view. Motion remains calm and respects reduced-motion preferences.
+
+The interaction layer includes:
 
 - a search field that finds nodes by label, content, context, author, or team;
 - friendly filter chips for Knowledge, People, Projects, Sources, and AI activity;
@@ -60,11 +76,13 @@ The map is the visual centerpiece. It occupies a large rounded canvas with a sub
 - a small “How to read this map” guide rather than a dense technical legend;
 - keyboard-operable search results and controls, with a list fallback for users who cannot operate the canvas precisely.
 
+A compact department health strip complements the graph with recent activity, frequently reused knowledge, and possible gaps. These are presented as helpful summaries rather than performance scores. On small screens, the same departments appear in a horizontal selector above a simplified focused branch, avoiding an unreadable compressed radial graph.
+
 Selecting a node opens a side panel containing a plain summary, why it matters, author/source information, status, and related knowledge. Existing versioned editing and provenance behavior remain intact.
 
 ## 6. Supporting views
 
-**Knowledge library:** a clean card/list switcher with search, human-friendly filters, status chips, author information, and a short “why this matters” preview.
+**Knowledge library:** organize every item by the same seven departments used in the graph. A department tab row provides All departments, Sales, Marketing, Operations, Customer, Intelligence, Deals, and Back Office, followed by a separate Shared filter. Each tab shows its item count. The default All view groups cards under department headings; selecting a department removes the grouping and shows that department’s items directly. Search applies within the selected department, and every card shows its department badge, status, author, and a short “why this matters” preview. Items without a valid department are assigned to Back Office in the bundled demo data so the library never exposes an uncategorized bucket.
 
 **Add knowledge:** an inviting drop zone and paste field with a three-step explanation: add what you already have, BrainSquared finds reusable ideas, and the AI librarians check and connect them.
 
@@ -82,6 +100,9 @@ The redesign introduces a small set of UI-only features that make the existing p
 - **Map search and category filters:** makes a large graph navigable.
 - **How to read the map:** a concise onboarding guide embedded in the graph view.
 - **Recent questions:** device-local history for quick revisiting; it stores question text only and can be cleared.
+- **Department lens:** one interaction filters and focuses both the constellation and its summary.
+- **Department health:** lightweight activity, reuse, and gap summaries for each department.
+- **Shared knowledge bridges:** cross-department items visibly connect teams without duplicating the underlying knowledge.
 
 No new authentication, database tables, external services, or production deployment are introduced.
 
@@ -103,7 +124,8 @@ Color is never the only status indicator. Text contrast targets WCAG AA. All but
 - `AppShell` owns navigation, compact header, responsive menu, and section selection.
 - `AskView` composes the existing task recommendation behavior with suggestions and local question history.
 - `MemoryMapView` owns map framing, help, filters, and controls.
-- `GraphView` remains responsible for graph rendering and canvas interaction.
+- `GraphView` remains responsible for graph rendering and canvas interaction, including deterministic department hub placement and branch highlighting.
+- `LibraryPanel` owns department tabs, grouped All-departments rendering, and department-scoped search.
 - Existing panels continue to own their current API behavior and are restyled or wrapped rather than rewritten without need.
 
 Shared design tokens live in `theme.ts` and global motion/responsive rules live in `globals.css`. No new state-management library is required.
@@ -120,6 +142,8 @@ Implementation is complete when:
 6. Existing node detail, recommendation trace, capture, Council, library editing, and analytics contracts are preserved.
 7. Production build and lint complete successfully.
 8. Browser verification confirms the entry transition, navigation, question suggestion flow, map interactions, selected-node drawer, and responsive layout.
+9. The map presents the seven approved departments around the central BrainSquared hub, and department focus expands one branch while de-emphasizing the others.
+10. The library uses the same seven departments, groups the All view by department, supports department-scoped search, and exposes Shared knowledge separately.
 
 ## 12. Out of scope
 
