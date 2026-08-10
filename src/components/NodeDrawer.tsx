@@ -113,20 +113,22 @@ export default function NodeDrawer({ graph, nodeId, onClose, onJump, role, dataM
 
       {editing ? (
         <div style={{ marginBottom: 18 }}>
-          <label className="drawer-label" style={{ display: 'block', marginBottom: 6 }}>The knowledge</label>
+          <label htmlFor="drawer-knowledge" className="drawer-label" style={{ display: 'block', marginBottom: 6 }}>The knowledge</label>
           <textarea
+            id="drawer-knowledge"
             style={{ ...inputStyle, height: 120, resize: 'vertical', marginBottom: 12, lineHeight: 1.5 }}
             value={content}
             onChange={(event) => setContent(event.target.value)}
           />
-          <label className="drawer-label" style={{ display: 'block', marginBottom: 6 }}>Why this matters</label>
+          <label htmlFor="drawer-context" className="drawer-label" style={{ display: 'block', marginBottom: 6 }}>Why this matters</label>
           <textarea
+            id="drawer-context"
             style={{ ...inputStyle, height: 78, resize: 'vertical', marginBottom: 12, lineHeight: 1.5 }}
             value={context}
             onChange={(event) => setContext(event.target.value)}
           />
-          <label className="drawer-label" style={{ display: 'block', marginBottom: 6 }}>Your name</label>
-          <input style={{ ...inputStyle, marginBottom: 12 }} placeholder="Your name" value={editor} onChange={(event) => setEditor(event.target.value)} />
+          <label htmlFor="drawer-editor" className="drawer-label" style={{ display: 'block', marginBottom: 6 }}>Your name</label>
+          <input id="drawer-editor" style={{ ...inputStyle, marginBottom: 12 }} placeholder="Your name" value={editor} onChange={(event) => setEditor(event.target.value)} />
           <button onClick={() => void save()} disabled={busy} style={{ ...primaryButtonStyle(busy), width: '100%', marginBottom: 8 }}>
             {busy ? <IconSpinner size={13} /> : <IconSave size={13} />}
             {busy ? 'Saving and checking…' : 'Save as a new version'}
