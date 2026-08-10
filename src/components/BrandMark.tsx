@@ -11,6 +11,7 @@ export default function BrandMark({ size = 38, className = '', alt = '' }: Brand
     <span
       className={`brainsquared-mark${className ? ` ${className}` : ''}`}
       style={{ width: size, height: size }}
+      data-brainsquared-mark="true"
     >
       <Image
         src="/brainsquared-mark.png"

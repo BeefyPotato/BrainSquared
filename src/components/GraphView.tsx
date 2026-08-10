@@ -370,33 +370,22 @@ export default function GraphView({
             context.arc(x, y, radius * 2.2, 0, Math.PI * 2);
             context.fillStyle = glow;
             context.fill();
-            context.beginPath();
-            context.arc(x, y, radius, 0, Math.PI * 2);
-            context.fillStyle = '#071617';
-            context.fill();
-            context.strokeStyle = 'rgba(255,255,255,0.9)';
-            context.lineWidth = 2;
-            context.stroke();
             if (companyMark?.naturalWidth && companyMark.naturalHeight) {
               const sourceSize = Math.min(companyMark.naturalWidth, companyMark.naturalHeight);
               const sourceX = (companyMark.naturalWidth - sourceSize) / 2;
               const sourceY = (companyMark.naturalHeight - sourceSize) / 2;
-              context.save();
-              context.beginPath();
-              context.arc(x, y, radius - 1, 0, Math.PI * 2);
-              context.clip();
+              const drawSize = radius * 2.15;
               context.drawImage(
                 companyMark,
                 sourceX,
                 sourceY,
                 sourceSize,
                 sourceSize,
-                x - radius,
-                y - radius,
-                radius * 2,
-                radius * 2,
+                x - drawSize / 2,
+                y - drawSize / 2,
+                drawSize,
+                drawSize,
               );
-              context.restore();
             }
             context.restore();
             return;

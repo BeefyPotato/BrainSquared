@@ -76,18 +76,18 @@ button:disabled {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  border-radius: 12px;
-  box-shadow: 0 10px 28px rgba(8, 174, 177, 0.25);
+  border-radius: 0;
 }
 
 .brainsquared-mark {
   position: relative;
   display: inline-grid;
+  isolation: isolate;
   place-items: center;
   flex: 0 0 auto;
   overflow: hidden;
-  border-radius: 28%;
-  background: #071617;
+  border-radius: 0;
+  background: transparent;
 }
 .brainsquared-mark img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 
@@ -232,7 +232,7 @@ button:disabled {
 .ask-hero > p { max-width: 610px; margin: 0 auto; color: #5c7473; font-size: 14px; line-height: 1.62; }
 .ask-box { max-width: 790px; height: 68px; display: flex; align-items: center; gap: 12px; margin: 30px auto 0; padding: 7px 8px 7px 13px; border: 1px solid #cbe3e0; border-radius: 19px; background: rgba(255,255,255,0.95); box-shadow: 0 24px 68px rgba(38,92,91,0.12), 0 2px 5px rgba(38,92,91,0.04); text-align: left; }
 .ask-box:focus-within { border-color: #5ecac8; box-shadow: 0 24px 68px rgba(38,92,91,0.12), 0 0 0 4px rgba(8,174,177,0.08); }
-.ask-box-mark { width: 38px; height: 38px; border-radius: 12px; }
+.ask-box-mark { width: 38px; height: 38px; border-radius: 0; }
 .ask-box input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: #153436; font-size: 14px; }
 .ask-box input::placeholder { color: #819391; }
 .ask-box > button { width: 46px; height: 46px; display: grid; place-items: center; flex: 0 0 auto; border: 0; border-radius: 14px; color: #ffffff; background: #0b888c; font-size: 22px; transition: 150ms ease; }
@@ -315,9 +315,8 @@ button:disabled {
 .conversation-title { gap: 11px; }
 .conversation-brand-mark,.conversation-avatar,.conversation-composer-mark {
   flex: 0 0 auto;
-  box-shadow: 0 9px 24px rgba(8,142,146,0.16);
 }
-.conversation-brand-mark { width: 36px; height: 36px; border-radius: 11px; font-size: 12px; }
+.conversation-brand-mark { width: 36px; height: 36px; border-radius: 0; font-size: 12px; }
 .conversation-title span:not(.conversation-brand-mark) { display: block; color: #6d8281; font-size: 9px; font-weight: 780; letter-spacing: 0.09em; text-transform: uppercase; }
 .conversation-title strong { display: block; margin-top: 2px; color: #1b3a3b; font-size: 13px; }
 .conversation-header-actions { gap: 10px; }
@@ -346,7 +345,7 @@ button:disabled {
   box-shadow: 0 8px 22px rgba(40,92,90,0.055);
 }
 .conversation-assistant-row { min-width: 0; display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 12px; align-items: start; }
-.conversation-avatar { width: 34px; height: 34px; border-radius: 11px; font-size: 11px; }
+.conversation-avatar { width: 34px; height: 34px; border-radius: 0; font-size: 11px; }
 .conversation-assistant-content { min-width: 0; padding-top: 2px; }
 .conversation-speaker { margin-bottom: 8px; color: #476362; font-size: 10px; font-weight: 800; letter-spacing: 0.03em; }
 .conversation-answer-copy,.conversation-error p { max-width: 720px; color: #29494a; font-size: 13.5px; line-height: 1.72; }
@@ -372,7 +371,7 @@ button:disabled {
 .conversation-composer-area::before { content: ''; position: absolute; left: 0; right: 0; top: -25px; height: 25px; pointer-events: none; background: linear-gradient(transparent,rgba(248,251,250,0.9)); }
 .conversation-composer { width: min(820px,100%); min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 10px; margin: 0 auto; padding: 6px 7px 6px 10px; border: 1px solid #c9e1de; border-radius: 17px; background: #ffffff; box-shadow: 0 15px 42px rgba(38,87,85,0.1); }
 .conversation-composer:focus-within { border-color: #5ecac8; box-shadow: 0 15px 42px rgba(38,87,85,0.1),0 0 0 4px rgba(8,174,177,0.07); }
-.conversation-composer-mark { width: 32px; height: 32px; border-radius: 10px; font-size: 10px; }
+.conversation-composer-mark { width: 32px; height: 32px; border-radius: 0; font-size: 10px; }
 .conversation-composer input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: #183738; font-size: 12.5px; }
 .conversation-composer > button { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; border: 0; border-radius: 13px; color: #ffffff; background: #0a898d; font-size: 20px; }
 .conversation-composer > button:disabled { color: #9aabaa; background: #edf3f2; }
@@ -421,7 +420,7 @@ button:disabled {
 .department-lens-button small { margin-top: 2px; color: #78908f; font-size: 8.5px; }
 .department-dot { width: 10px; height: 10px; flex: 0 0 auto; border: 3px solid color-mix(in srgb, var(--department-color) 18%, white); border-radius: 50%; background: var(--department-color); box-sizing: content-box; }
 .company-lens { --department-color: #08aeb1; min-width: 144px; }
-.company-lens-mark { width: 24px; height: 24px; flex: 0 0 auto; border-radius: 50%; box-shadow: 0 0 0 4px #e5f8f7; }
+.company-lens-mark { width: 24px; height: 24px; flex: 0 0 auto; border-radius: 0; }
 .shared-lens { --department-color: #267f83; min-width: 112px; }
 .shared-lens-mark { position: relative; width: 25px; height: 20px; flex: 0 0 auto; }
 .shared-lens-mark i { position: absolute; top: 3px; width: 13px; height: 13px; border: 2px solid #178d91; border-radius: 50%; background: rgba(230,250,250,0.8); }
@@ -494,7 +493,7 @@ button:disabled {
 .library-department-tabs strong,.library-department-tabs small { display: block; white-space: nowrap; }
 .library-department-tabs strong { color: #315051; font-size: 9.5px; }.library-department-tabs small { margin-top: 2px; color: #849695; font-size: 8px; }
 .library-department-tabs > button:first-child { min-width: 138px; }
-.company-tab-mark { width: 22px; height: 22px; display: grid !important; flex: 0 0 auto; border-radius: 50%; }
+.company-tab-mark { width: 22px; height: 22px; display: grid !important; flex: 0 0 auto; border-radius: 0; }
 .library-department-tabs .shared-tab { --department-color: #178d91; }
 
 .library-tools { display: grid; grid-template-columns: minmax(270px,0.8fr) minmax(420px,1.2fr); align-items: end; gap: 18px; margin-bottom: 24px; padding: 15px; border: 1px solid #deebe9; border-radius: 16px; background: #f9fbfa; }
@@ -625,7 +624,7 @@ button:disabled {
   .conversation-thread { width: calc(100% - 28px); padding: 21px 0 28px; }
   .conversation-user-bubble { max-width: 88%; font-size: 12.5px; }
   .conversation-assistant-row { grid-template-columns: 30px minmax(0,1fr); gap: 9px; }
-  .conversation-avatar { width: 30px; height: 30px; border-radius: 10px; font-size: 9.5px; }
+  .conversation-avatar { width: 30px; height: 30px; border-radius: 0; font-size: 9.5px; }
   .conversation-answer-copy,.conversation-error p { font-size: 12.5px; }
   .conversation-sources { display: flex; overflow-x: auto; margin-right: -14px; padding-right: 14px; padding-bottom: 5px; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .conversation-source-card { min-width: min(232px,78vw); scroll-snap-align: start; }
