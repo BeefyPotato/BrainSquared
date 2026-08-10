@@ -43,3 +43,6 @@ next-env.d.ts
 
 # SDD scratch (session-local)
 .superpowers/
+
+# Isolated local feature workspaces
+.worktrees/
