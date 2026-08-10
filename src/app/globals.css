@@ -191,6 +191,12 @@ button:disabled {
 .header-leading { display: flex; align-items: center; gap: 12px; }
 .current-view { margin-top: 3px; font-size: 14px; font-weight: 760; letter-spacing: -0.02em; }
 .header-actions { display: flex; align-items: center; gap: 10px; }
+.role-switcher { display: flex; align-items: center; gap: 7px; }
+.role-switcher-label { color: #718584; font-size: 9px; font-weight: 750; white-space: nowrap; }
+.role-switcher-options { height: 36px; display: flex; align-items: stretch; gap: 2px; padding: 3px; border: 1px solid #d7e6e4; border-radius: 11px; background: rgba(255,255,255,0.9); }
+.role-switcher-options button { min-width: 72px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 9px; border: 0; border-radius: 7px; color: #6a807f; background: transparent; font-size: 9.5px; font-weight: 740; white-space: nowrap; }
+.role-switcher-options button[aria-pressed="true"] { color: #08777a; background: #e8f8f6; box-shadow: 0 2px 8px rgba(8,127,131,0.08); }
+.role-switcher-options small { padding: 2px 4px; border-radius: 999px; color: #7e6518; background: #fff4cf; font-size: 6.5px; font-weight: 850; letter-spacing: .03em; text-transform: uppercase; }
 .command-search {
   height: 36px;
   min-width: 240px;
@@ -551,6 +557,7 @@ button:disabled {
   .app-header { padding: 0 16px; }
   .command-search { min-width: 36px; width: 36px; padding: 0; justify-content: center; }
   .command-search span:nth-child(2),.command-search kbd { display: none; }
+  .role-switcher-label,.role-switcher-options small { display: none; }
   .ask-page { padding: 0 18px 70px; }
   .ask-page.is-conversation { padding: 0; }
   .ask-hero { padding: 44px 0 38px; }
@@ -589,6 +596,13 @@ button:disabled {
 }
 
 @media (max-width: 560px) {
+  .app-header { gap: 8px; padding: 0 10px; }
+  .header-leading { gap: 8px; }
+  .header-leading .eyebrow { display: none; }
+  .header-actions { gap: 5px; }
+  .command-search { display: none; }
+  .role-switcher { gap: 0; }
+  .role-switcher-options button { min-width: 59px; padding: 0 6px; font-size: 8.5px; }
   .data-mode { padding: 0 9px; font-size: 0; }
   .data-mode span { margin: 0; }
   .ask-hero h1 { font-size: 40px; }

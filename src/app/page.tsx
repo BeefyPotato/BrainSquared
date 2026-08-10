@@ -1,6 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ROLE_STORAGE_KEY,
+  canAccessView,
+  normalizeDemoRole,
+  type DemoRole,
+} from '@/lib/access';
 import { ASSET_TYPES, type KGEdge, type KGNode } from '@/lib/types';
 import { getGraph, supabase } from '@/lib/supabase';
 import LivingThoughtIntro from '@/components/LivingThoughtIntro';
@@ -25,6 +31,14 @@ export default function Home() {
   const [view, setView] = useState<AppView>('ask');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [highlightIds, setHighlightIds] = useState<string[]>([]);
+  const [role, setRole] = useState<DemoRole>('employee');
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      try { setRole(normalizeDemoRole(window.localStorage.getItem(ROLE_STORAGE_KEY))); } catch { setRole('employee'); }
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   const loadDemoGraph = useCallback(async () => {
     const response = await fetch('/fallback-snapshot.json');
@@ -71,6 +85,16 @@ export default function Home() {
     knowledge: graph.nodes.filter((node) => ASSET_TYPES.includes(node.type) && node.status !== 'superseded').length,
     actions: graph.nodes.filter((node) => node.type === 'agent_action').length,
   }), [graph.nodes]);
+  const pendingCount = useMemo(
+    () => graph.nodes.filter((node) => ASSET_TYPES.includes(node.type) && node.status === 'pending').length,
+    [graph.nodes],
+  );
+
+  function changeRole(nextRole: DemoRole) {
+    setRole(nextRole);
+    try { window.localStorage.setItem(ROLE_STORAGE_KEY, nextRole); } catch { /* device preference is optional */ }
+    if (!canAccessView(nextRole, view)) setView('ask');
+  }
 
   const highlightAndShow = useCallback((ids: string[]) => {
     setHighlightIds(ids);
@@ -87,7 +111,15 @@ export default function Home() {
     <>
       {showIntro && <LivingThoughtIntro onComplete={() => setShowIntro(false)} />}
       <div className={showIntro ? 'dashboard-behind-intro' : 'dashboard-enter'}>
-        <AppShell activeView={view} onViewChange={setView} counts={counts} dataMode={dataMode}>
+        <AppShell
+          activeView={view}
+          onViewChange={setView}
+          counts={counts}
+          dataMode={dataMode}
+          role={role}
+          pendingCount={pendingCount}
+          onRoleChange={changeRole}
+        >
           {view === 'ask' && <AskView graph={graph} dataMode={dataMode} onHighlight={highlightAndShow} />}
 
           {view === 'map' && (
@@ -102,7 +134,7 @@ export default function Home() {
 
           {view === 'library' && <div className="standard-page"><LibraryPanel graph={graph} onSelect={openNode} /></div>}
           {view === 'capture' && <div className="standard-page"><CapturePanel onDone={refetch} /></div>}
-          {view === 'librarians' && <div className="standard-page"><CouncilLog graph={graph} onHighlight={highlightAndShow} /></div>}
+          {view === 'librarians' && canAccessView(role, 'librarians') && <div className="standard-page"><CouncilLog graph={graph} onHighlight={highlightAndShow} /></div>}
           {view === 'insights' && <div className="standard-page"><AnalyticsPanel graph={graph} /></div>}
         </AppShell>
       </div>

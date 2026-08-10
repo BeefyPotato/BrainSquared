@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import BrandMark from '@/components/BrandMark';
+import { canAccessView, type DemoRole } from '@/lib/access';
 import {
   IconBarChart,
   IconBook,
@@ -28,12 +29,18 @@ export default function AppShell({
   onViewChange,
   counts,
   dataMode,
+  role,
+  pendingCount,
+  onRoleChange,
   children,
 }: {
   activeView: AppView;
   onViewChange: (view: AppView) => void;
   counts: { knowledge: number; actions: number };
   dataMode: 'loading' | 'live' | 'demo';
+  role: DemoRole;
+  pendingCount: number;
+  onRoleChange: (role: DemoRole) => void;
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -57,9 +64,9 @@ export default function AppShell({
 
         <nav className="sidebar-nav">
           <div className="sidebar-section-label">Your workspace</div>
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+          {NAV_ITEMS.filter(({ id }) => canAccessView(role, id)).map(({ id, label, icon: Icon }) => {
             const active = id === activeView;
-            const count = id === 'library' ? counts.knowledge : id === 'librarians' ? counts.actions : undefined;
+            const count = id === 'library' ? counts.knowledge : id === 'librarians' ? pendingCount : undefined;
             return (
               <button
                 key={id}
@@ -114,6 +121,17 @@ export default function AppShell({
               <span>Ask your memory</span>
               <kbd>⌘ K</kbd>
             </button>
+            <div className="role-switcher" aria-label="Demo workspace role">
+              <span className="role-switcher-label">Viewing as</span>
+              <div className="role-switcher-options">
+                <button type="button" aria-pressed={role === 'employee'} onClick={() => onRoleChange('employee')}>
+                  Employee
+                </button>
+                <button type="button" aria-pressed={role === 'executive'} onClick={() => onRoleChange('executive')}>
+                  <span>C-Suite</span><small>Management</small>
+                </button>
+              </div>
+            </div>
             <div className={`data-mode data-mode-${dataMode}`}>
               <span aria-hidden="true" />
               {dataMode === 'live' ? 'Live memory' : dataMode === 'demo' ? 'Demo data' : 'Loading memory'}
