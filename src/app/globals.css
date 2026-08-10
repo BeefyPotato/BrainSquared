@@ -274,7 +274,7 @@ button:disabled {
 .ask-page.is-conversation { max-width: none; height: calc(100vh - 68px); padding: 0; overflow: hidden; }
 .conversation-workspace {
   height: calc(100vh - 68px);
-  min-height: 520px;
+  min-height: min(520px,calc(100vh - 68px));
   display: grid;
   grid-template-rows: auto minmax(0,1fr) auto;
   overflow: hidden;
