@@ -6,8 +6,7 @@ import { getGraph, supabase } from '@/lib/supabase';
 import LivingThoughtIntro from '@/components/LivingThoughtIntro';
 import AppShell, { type AppView } from '@/components/AppShell';
 import AskView from '@/components/AskView';
-import GraphView from '@/components/GraphView';
-import NodeDrawer from '@/components/NodeDrawer';
+import MemoryMapView from '@/components/MemoryMapView';
 import CapturePanel from '@/components/CapturePanel';
 import CouncilLog from '@/components/CouncilLog';
 import AnalyticsPanel from '@/components/AnalyticsPanel';
@@ -92,16 +91,13 @@ export default function Home() {
           {view === 'ask' && <AskView graph={graph} dataMode={dataMode} onHighlight={highlightAndShow} />}
 
           {view === 'map' && (
-            <div className="map-page map-page-legacy">
-              <div className="map-page-heading">
-                <div><span className="eyebrow">Living company memory</span><h1>Explore how your company thinks</h1><p>Click any knowledge dot to understand what it contains, why it matters and where it came from.</p></div>
-                {highlightIds.length > 0 && <button className="quiet-button" onClick={() => setHighlightIds([])}>Show everything</button>}
-              </div>
-              <section className="memory-map-card">
-                <GraphView graph={graph} highlightIds={highlightIds} onNodeClick={setSelectedNodeId} />
-                {selectedNodeId && <NodeDrawer key={selectedNodeId} graph={graph} nodeId={selectedNodeId} onClose={() => setSelectedNodeId(null)} onJump={setSelectedNodeId} />}
-              </section>
-            </div>
+            <MemoryMapView
+              graph={graph}
+              selectedNodeId={selectedNodeId}
+              onSelectNode={setSelectedNodeId}
+              initialHighlightIds={highlightIds}
+              onClearHighlight={() => setHighlightIds([])}
+            />
           )}
 
           {view === 'library' && <div className="standard-page"><LibraryPanel graph={graph} onSelect={openNode} /></div>}

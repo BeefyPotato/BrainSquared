@@ -1,9 +1,10 @@
 'use client';
+
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import type { KGNode, KGEdge } from '@/lib/types';
-import { color, radius } from '@/components/theme';
-import type { ForceGraphMethods, ForceGraphProps, NodeObject, LinkObject } from 'react-force-graph-2d';
+import type { KGEdge, KGNode } from '@/lib/types';
+import { color } from '@/components/theme';
+import type { ForceGraphMethods, ForceGraphProps, LinkObject, NodeObject } from 'react-force-graph-2d';
 
 type EdgeMeta = { type: string };
 type GraphNode = NodeObject<KGNode>;
@@ -12,83 +13,109 @@ type FGMethods = ForceGraphMethods<GraphNode, GraphLink>;
 
 const ForceGraph2D = dynamic<ForceGraphProps<KGNode, EdgeMeta> & { ref?: MutableRefObject<FGMethods | undefined> }>(
   () => import('react-force-graph-2d'),
-  { ssr: false }
+  { ssr: false },
 );
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: color.pending, approved: color.approved, flagged: color.flagged, superseded: color.superseded,
-};
-const TYPE_COLORS: Record<string, string> = {
-  person: color.person, project: color.project, source: color.source, agent_action: color.agentAction,
+  pending: color.pending,
+  approved: color.approved,
+  flagged: color.flagged,
+  superseded: color.superseded,
 };
 
-// Obsidian-style hierarchy: asset nodes (the actual captured knowledge) read as the
-// biggest hubs; agent_action entries are ephemeral governance log markers, smallest.
+const TYPE_COLORS: Record<string, string> = {
+  person: color.person,
+  project: color.project,
+  source: color.source,
+  agent_action: color.agentAction,
+};
+
 const NODE_RADIUS: Record<string, number> = {
-  agent_action: 2.4,
-  source: 3.6,
+  agent_action: 2.2,
+  source: 3.4,
   person: 4.6,
   project: 4.6,
-  prompt: 5.8, workflow: 5.8, agent_config: 5.8, lesson: 5.8, decision: 5.8, standard: 5.8,
+  prompt: 5.9,
+  workflow: 5.9,
+  agent_config: 5.9,
+  lesson: 5.9,
+  decision: 5.9,
+  standard: 5.9,
 };
 
-const LEGEND: { label: string; c: string }[] = [
-  { label: 'Person', c: color.person },
-  { label: 'Project', c: color.project },
-  { label: 'Source', c: color.source },
-  { label: 'Agent action', c: color.agentAction },
-];
-
-function truncateLabel(s: string, max: number) {
-  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+function truncateLabel(value: string, max: number) {
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }
 
-export default function GraphView({ graph, highlightIds, onNodeClick }: {
+export default function GraphView({
+  graph,
+  highlightIds,
+  focusIds = [],
+  onNodeClick,
+}: {
   graph: { nodes: KGNode[]; edges: KGEdge[] };
   highlightIds: string[];
+  focusIds?: string[];
   onNodeClick: (id: string) => void;
 }) {
   const data = useMemo(() => ({
-    nodes: graph.nodes.map(n => ({ ...n })),
+    nodes: graph.nodes.map((node) => ({ ...node })),
     links: graph.edges
-      .filter(e => graph.nodes.some(n => n.id === e.from_node) && graph.nodes.some(n => n.id === e.to_node))
-      .map(e => ({ source: e.from_node, target: e.to_node, type: e.type })),
+      .filter((edge) => graph.nodes.some((node) => node.id === edge.from_node) && graph.nodes.some((node) => node.id === edge.to_node))
+      .map((edge) => ({ source: edge.from_node, target: edge.to_node, type: edge.type })),
   }), [graph]);
 
-  const hi = new Set(highlightIds);
-  const dimmed = hi.size > 0;
-
+  const highlighted = useMemo(() => new Set(highlightIds), [highlightIds]);
+  const focused = useMemo(() => new Set(focusIds), [focusIds]);
+  const activeIds = focused.size > 0 ? focused : highlighted;
+  const dimmed = activeIds.size > 0;
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const fgRef = useRef<FGMethods | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const update = () => setSize({ width: el.clientWidth, height: el.clientHeight });
+    const element = containerRef.current;
+    if (!element) return;
+    const update = () => setSize({ width: element.clientWidth, height: element.clientHeight });
     update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
-  const fgRef = useRef<FGMethods | undefined>(undefined);
   useEffect(() => {
-    const fg = fgRef.current;
-    if (!fg) return;
-    (fg.d3Force('charge') as { strength?: (v: number) => void } | undefined)?.strength?.(-160);
-    (fg.d3Force('link') as { distance?: (v: number) => void } | undefined)?.distance?.(58);
+    const graphMethods = fgRef.current;
+    if (!graphMethods) return;
+    (graphMethods.d3Force('charge') as { strength?: (value: number) => void } | undefined)?.strength?.(-175);
+    (graphMethods.d3Force('link') as { distance?: (value: number) => void } | undefined)?.distance?.(64);
   }, [data]);
 
-  function radiusOf(n: GraphNode): number {
-    const base = NODE_RADIUS[n.type] ?? 4.6;
-    return hi.has(n.id) ? base + 3 : base;
+  function radiusOf(node: GraphNode) {
+    const base = NODE_RADIUS[node.type] ?? 4.6;
+    return activeIds.has(node.id) ? base + 2.8 : base;
   }
-  function colorOf(n: GraphNode): string {
-    return TYPE_COLORS[n.type] ?? STATUS_COLORS[n.status] ?? color.textMuted;
+
+  function colorOf(node: GraphNode) {
+    return TYPE_COLORS[node.type] ?? STATUS_COLORS[node.status] ?? color.textMuted;
+  }
+
+  function zoomBy(factor: number) {
+    const current = fgRef.current?.zoom() ?? 1;
+    fgRef.current?.zoom(current * factor, 280);
+  }
+
+  function fitGraph() {
+    fgRef.current?.zoomToFit(420, 54);
+  }
+
+  function resetGraph() {
+    fgRef.current?.centerAt(0, 0, 320);
+    fgRef.current?.zoom(1, 320);
   }
 
   return (
-    <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div ref={containerRef} className="graph-stage">
       <ForceGraph2D
         ref={fgRef}
         width={size.width || undefined}
@@ -96,76 +123,74 @@ export default function GraphView({ graph, highlightIds, onNodeClick }: {
         graphData={data}
         backgroundColor="rgba(0,0,0,0)"
         nodeId="id"
-        nodeLabel={(n: GraphNode) => `${n.type}: ${n.label}`}
-        linkColor={(l: GraphLink) => {
-          const sourceId = String(typeof l.source === 'object' ? l.source?.id : l.source);
-          const targetId = String(typeof l.target === 'object' ? l.target?.id : l.target);
-          return dimmed && !(hi.has(sourceId) && hi.has(targetId))
-            ? 'rgba(20,41,43,0.04)' : 'rgba(20,41,43,0.16)';
+        nodeLabel={(node: GraphNode) => `${node.type.replace('_', ' ')}: ${node.label}`}
+        linkColor={(link: GraphLink) => {
+          const sourceId = String(typeof link.source === 'object' ? link.source?.id : link.source);
+          const targetId = String(typeof link.target === 'object' ? link.target?.id : link.target);
+          return dimmed && !(activeIds.has(sourceId) && activeIds.has(targetId))
+            ? 'rgba(16,41,43,0.025)'
+            : 'rgba(25,84,86,0.16)';
         }}
-        linkWidth={0.6}
+        linkWidth={(link: GraphLink) => {
+          const sourceId = String(typeof link.source === 'object' ? link.source?.id : link.source);
+          const targetId = String(typeof link.target === 'object' ? link.target?.id : link.target);
+          return activeIds.has(sourceId) && activeIds.has(targetId) ? 1.2 : 0.55;
+        }}
+        linkCurvature={0.06}
         linkDirectionalArrowLength={0}
-        onNodeClick={(n: GraphNode) => onNodeClick(n.id)}
-        cooldownTicks={100}
+        onNodeClick={(node: GraphNode) => onNodeClick(node.id)}
+        onNodeHover={(node: GraphNode | null) => setHoveredId(node?.id ?? null)}
+        cooldownTicks={110}
         nodeRelSize={1}
-        nodeVal={(n: GraphNode) => {
-          const r = radiusOf(n);
-          return r * r;
+        nodeVal={(node: GraphNode) => {
+          const radius = radiusOf(node);
+          return radius * radius;
         }}
-        nodeColor={(n: GraphNode) => {
-          const isDim = dimmed && !hi.has(n.id);
-          return isDim ? 'rgba(100,116,139,0.20)' : colorOf(n);
-        }}
+        nodeColor={(node: GraphNode) => dimmed && !activeIds.has(node.id) ? 'rgba(104,128,128,0.16)' : colorOf(node)}
         nodeCanvasObjectMode={() => 'before'}
-        nodeCanvasObject={(n: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
-          const x = n.x ?? 0;
-          const y = n.y ?? 0;
-          const r = radiusOf(n);
-          const isDim = dimmed && !hi.has(n.id);
-          const fill = isDim ? 'rgba(100,116,139,0.20)' : colorOf(n);
+        nodeCanvasObject={(node: GraphNode, context: CanvasRenderingContext2D, globalScale: number) => {
+          const x = node.x ?? 0;
+          const y = node.y ?? 0;
+          const radius = radiusOf(node);
+          const isDim = dimmed && !activeIds.has(node.id);
+          const fill = isDim ? 'rgba(104,128,128,0.16)' : colorOf(node);
 
-          // soft glow halo, drawn under the library's own default circle
           if (!isDim) {
-            ctx.beginPath();
-            ctx.arc(x, y, r, 0, 2 * Math.PI);
-            ctx.shadowColor = fill;
-            ctx.shadowBlur = 8;
-            ctx.fillStyle = fill;
-            ctx.fill();
-            ctx.shadowBlur = 0;
+            context.beginPath();
+            context.arc(x, y, radius, 0, Math.PI * 2);
+            context.shadowColor = fill;
+            context.shadowBlur = activeIds.has(node.id) ? 16 : 8;
+            context.fillStyle = fill;
+            context.fill();
+            context.shadowBlur = 0;
           }
 
-          if (hi.has(n.id)) {
-            ctx.beginPath();
-            ctx.arc(x, y, r + 2, 0, 2 * Math.PI);
-            ctx.strokeStyle = fill;
-            ctx.globalAlpha = 0.45;
-            ctx.lineWidth = 1.2;
-            ctx.stroke();
-            ctx.globalAlpha = 1;
+          if (activeIds.has(node.id)) {
+            context.beginPath();
+            context.arc(x, y, radius + 2.2, 0, Math.PI * 2);
+            context.strokeStyle = fill;
+            context.globalAlpha = 0.48;
+            context.lineWidth = 1.1;
+            context.stroke();
+            context.globalAlpha = 1;
           }
 
-          const fontSize = Math.max(3.6, 10.5 / globalScale);
-          ctx.font = `${fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'top';
-          ctx.fillStyle = isDim ? 'rgba(20,41,43,0.15)' : 'rgba(20,41,43,0.72)';
-          ctx.fillText(truncateLabel(n.label, 24), x, y + r + 2);
+          const important = hoveredId === node.id || activeIds.has(node.id) || ['workflow', 'prompt', 'standard', 'person'].includes(node.type);
+          if (!important) return;
+          const fontSize = Math.max(3.8, 10.8 / globalScale);
+          context.font = `${activeIds.has(node.id) ? 650 : 520} ${fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
+          context.textAlign = 'center';
+          context.textBaseline = 'top';
+          context.fillStyle = isDim ? 'rgba(16,41,43,0.12)' : 'rgba(16,41,43,0.76)';
+          context.fillText(truncateLabel(node.label, 25), x, y + radius + 2.2);
         }}
       />
-      <div
-        style={{
-          position: 'absolute', left: 16, bottom: 16, display: 'flex', flexWrap: 'wrap', gap: 10,
-          padding: '9px 12px', borderRadius: radius.md, background: 'rgba(255,255,255,0.88)',
-          border: `1px solid ${color.border}`, backdropFilter: 'blur(6px)', pointerEvents: 'none',
-        }}
-      >
-        {LEGEND.map((l) => (
-          <span key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: color.textMuted }}>
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: l.c }} />
-            {l.label}
-          </span>
-        ))}
+
+      <div className="map-control-rail" aria-label="Map controls">
+        <button onClick={() => zoomBy(1.25)} aria-label="Zoom in">+</button>
+        <button onClick={() => zoomBy(0.8)} aria-label="Zoom out">−</button>
+        <button onClick={fitGraph} aria-label="Fit map to screen">⌗</button>
+        <button onClick={resetGraph} aria-label="Reset map position">↺</button>
       </div>
     </div>
   );
