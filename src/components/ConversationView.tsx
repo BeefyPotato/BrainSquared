@@ -95,7 +95,7 @@ export default function ConversationView({
         </div>
         <div className="conversation-header-actions">
           <span className="conversation-memory-count"><IconBook size={14} /> {knowledgeCount} trusted items</span>
-          <button type="button" className="conversation-new-button" onClick={onNewConversation}>
+          <button type="button" className="conversation-new-button" onClick={onNewConversation} disabled={busy}>
             New conversation
           </button>
         </div>
