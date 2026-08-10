@@ -92,11 +92,11 @@ export default function MemoryMapView({
       )}
 
       <div className="map-toolbar">
-        <label className="map-search">
+        <div className="map-search">
           <span aria-hidden="true">⌕</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search ideas, people, teams or context" />
+          <input aria-label="Search the memory map" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search ideas, people, teams or context" />
           {query && <button onClick={() => setQuery('')} aria-label="Clear map search">×</button>}
-        </label>
+        </div>
         <div className="map-filters" aria-label="Filter map">
           {CATEGORIES.map((category) => (
             <button

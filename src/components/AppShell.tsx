@@ -82,7 +82,7 @@ export default function AppShell({
         </div>
 
         <div className="sidebar-footer">
-          <Image src="/brainsquared-logo.png" alt="BrainSquared" width={1120} height={312} />
+          <Image src="/brainsquared-logo.png" alt="BrainSquared" width={1120} height={312} priority />
         </div>
       </aside>
 
