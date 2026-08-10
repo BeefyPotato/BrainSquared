@@ -200,7 +200,7 @@ export default function GraphView({
   useEffect(() => {
     const image = new Image();
     image.onload = () => setCompanyMark(image);
-    image.src = '/brainsquared-mark.png';
+    image.src = '/brainsquared-mark-transparent.png';
     return () => { image.onload = null; };
   }, []);
 

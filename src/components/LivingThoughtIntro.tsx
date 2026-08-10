@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import BrandMark from '@/components/BrandMark';
 
 const WORDS = [
   { text: 'BrainSquared', x: '12%', y: '50%', delay: 80 },
@@ -122,7 +122,7 @@ export default function LivingThoughtIntro({ onComplete }: { onComplete: () => v
       <div className="living-ambient living-ambient-gold" />
       <canvas ref={canvasRef} className="living-canvas" aria-hidden="true" />
       <div className="living-brand" aria-hidden="true">
-        <Image src="/brainsquared-logo.png" alt="" width={1120} height={312} priority />
+        <BrandMark className="living-brand-mark" size={88} />
       </div>
       <div className="living-sentence" aria-hidden="true">
         {WORDS.map((word) => (

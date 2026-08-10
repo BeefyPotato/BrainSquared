@@ -14,11 +14,12 @@ export default function BrandMark({ size = 38, className = '', alt = '' }: Brand
       data-brainsquared-mark="true"
     >
       <Image
-        src="/brainsquared-mark.png"
+        src="/brainsquared-mark-transparent.png"
         alt={alt}
         fill
+        priority
         sizes={`${size}px`}
-        style={{ objectFit: 'cover', objectPosition: 'center' }}
+        style={{ objectFit: 'contain', objectPosition: 'center' }}
       />
     </span>
   );

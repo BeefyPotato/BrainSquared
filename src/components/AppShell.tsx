@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import Image from 'next/image';
 import BrandMark from '@/components/BrandMark';
 import { canAccessView, type DemoRole } from '@/lib/access';
 import {
@@ -90,7 +89,7 @@ export default function AppShell({
         </div>
 
         <div className="sidebar-footer">
-          <Image src="/brainsquared-logo.png" alt="BrainSquared" width={1120} height={312} priority />
+          <BrandMark className="sidebar-footer-mark" size={30} alt="BrainSquared" />
         </div>
       </aside>
 

@@ -89,7 +89,7 @@ button:disabled {
   border-radius: 0;
   background: transparent;
 }
-.brainsquared-mark img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.brainsquared-mark img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 
 .brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.025em; }
 .brand-caption { margin-top: 2px; color: #718584; font-size: 10.5px; }
@@ -166,13 +166,13 @@ button:disabled {
 .sidebar-footer {
   width: 100%;
   height: 34px;
-  overflow: hidden;
-  padding: 6px 9px;
-  border-radius: 10px;
-  background: #071617;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
   opacity: 0.86;
 }
-.sidebar-footer img { width: 100%; height: 100%; object-fit: contain; }
+.sidebar-footer-mark { flex: 0 0 auto; }
 
 .app-main { min-width: 0; min-height: 100vh; flex: 1; margin-left: 248px; }
 .app-header {
@@ -748,22 +748,15 @@ button:not(:disabled):hover {
   position: absolute;
   left: 50%;
   top: clamp(34px, 8vh, 78px);
-  width: clamp(168px, 19vw, 250px);
-  aspect-ratio: 3.59 / 1;
-  padding: 8px 14px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #071617;
-  box-shadow: 0 18px 50px rgba(15, 72, 75, 0.14);
+  width: clamp(68px, 7vw, 88px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
   transform: translateX(-50%);
   animation: living-brand-in 620ms 80ms both cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.living-brand img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
+.living-brand-mark { width: 100% !important; height: 100% !important; }
 
 .living-word {
   position: absolute;
@@ -813,7 +806,7 @@ button:not(:disabled):hover {
 }
 
 @media (max-width: 720px) {
-  .living-brand { top: 9vh; width: 184px; }
+  .living-brand { top: 9vh; width: 68px; }
   .living-word { font-size: 12px; padding: 6px 8px; }
   .living-word:nth-child(1) { left: 19% !important; top: 42% !important; }
   .living-word:nth-child(2) { left: 46% !important; top: 33% !important; }
