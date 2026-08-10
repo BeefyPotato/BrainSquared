@@ -6,6 +6,7 @@ import {
   DEPARTMENTS,
   buildConstellationLayout,
   filterByDepartment,
+  filterLibraryAssets,
   getDepartmentSummaries,
   groupAssetsByDepartment,
   isSharedNode,
@@ -79,6 +80,18 @@ test('library grouping always returns seven ordered department buckets containin
   assert.deepEqual(Object.keys(grouped), DEPARTMENTS);
   assert.deepEqual(grouped.Sales.map((node) => node.id), ['sales-note']);
   assert.deepEqual(grouped['Back Office'].map((node) => node.id), ['back-office-note']);
+});
+
+test('library filters keep department scope while applying type and text search', () => {
+  assert.deepEqual(
+    filterLibraryAssets(nodes, edges, 'Sales', 'all', 'note').map((node) => node.id),
+    ['sales-note'],
+  );
+  assert.deepEqual(
+    filterLibraryAssets(nodes, edges, 'shared', 'lesson', 'marketing').map((node) => node.id),
+    ['marketing-note'],
+  );
+  assert.deepEqual(filterLibraryAssets(nodes, edges, 'Deals', 'all', 'sales'), []);
 });
 
 test('department summaries count reusable, approved, shared, and recent knowledge', () => {

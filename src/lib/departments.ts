@@ -1,4 +1,4 @@
-import { ASSET_TYPES, type KGEdge, type KGNode } from './types';
+import { ASSET_TYPES, type KGEdge, type KGNode, type NodeType } from './types';
 
 export const DEPARTMENTS = [
   'Sales',
@@ -83,6 +83,26 @@ export function groupAssetsByDepartment(nodes: KGNode[]): Record<Department, KGN
   });
 
   return grouped;
+}
+
+export function filterLibraryAssets(
+  nodes: KGNode[],
+  edges: KGEdge[],
+  department: DepartmentSelection,
+  type: NodeType | 'all',
+  query: string,
+): KGNode[] {
+  const scopedIds = new Set(filterByDepartment(nodes, edges, department).map((node) => node.id));
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+
+  return nodes
+    .filter((node) => ASSET_TYPES.includes(node.type) && node.status !== 'superseded')
+    .filter((node) => scopedIds.has(node.id))
+    .filter((node) => type === 'all' || node.type === type)
+    .filter((node) => !normalizedQuery || [node.label, node.content, node.context, node.author, node.team]
+      .filter((value): value is string => Boolean(value))
+      .some((value) => value.toLocaleLowerCase().includes(normalizedQuery)))
+    .sort((left, right) => left.label.localeCompare(right.label));
 }
 
 export interface DepartmentSummary {
