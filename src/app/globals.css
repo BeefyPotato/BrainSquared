@@ -77,13 +77,18 @@ button:disabled {
   place-items: center;
   flex: 0 0 auto;
   border-radius: 12px;
-  color: #ffffff;
-  background: linear-gradient(145deg, #11c4c2, #078f96);
   box-shadow: 0 10px 28px rgba(8, 174, 177, 0.25);
-  font-size: 14px;
-  font-weight: 850;
-  letter-spacing: -0.04em;
 }
+
+.brainsquared-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 28%;
+  background: #071617;
+}
+.brainsquared-mark img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 
 .brand-name { font-size: 15px; font-weight: 800; letter-spacing: -0.025em; }
 .brand-caption { margin-top: 2px; color: #718584; font-size: 10.5px; }
@@ -220,7 +225,7 @@ button:disabled {
 .ask-hero > p { max-width: 610px; margin: 0 auto; color: #5c7473; font-size: 14px; line-height: 1.62; }
 .ask-box { max-width: 790px; height: 68px; display: flex; align-items: center; gap: 12px; margin: 30px auto 0; padding: 7px 8px 7px 13px; border: 1px solid #cbe3e0; border-radius: 19px; background: rgba(255,255,255,0.95); box-shadow: 0 24px 68px rgba(38,92,91,0.12), 0 2px 5px rgba(38,92,91,0.04); text-align: left; }
 .ask-box:focus-within { border-color: #5ecac8; box-shadow: 0 24px 68px rgba(38,92,91,0.12), 0 0 0 4px rgba(8,174,177,0.08); }
-.ask-box-mark { width: 38px; height: 38px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 12px; color: #ffffff; background: linear-gradient(145deg,#11c4c2,#078f96); font-size: 12px; font-weight: 850; }
+.ask-box-mark { width: 38px; height: 38px; border-radius: 12px; }
 .ask-box input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: #153436; font-size: 14px; }
 .ask-box input::placeholder { color: #819391; }
 .ask-box > button { width: 46px; height: 46px; display: grid; place-items: center; flex: 0 0 auto; border: 0; border-radius: 14px; color: #ffffff; background: #0b888c; font-size: 22px; transition: 150ms ease; }
@@ -302,13 +307,7 @@ button:disabled {
 .conversation-title,.conversation-header-actions,.conversation-source-meta,.conversation-thinking { min-width: 0; display: flex; align-items: center; }
 .conversation-title { gap: 11px; }
 .conversation-brand-mark,.conversation-avatar,.conversation-composer-mark {
-  display: grid;
-  place-items: center;
   flex: 0 0 auto;
-  color: #ffffff;
-  background: linear-gradient(145deg,#13c2bf,#078b91);
-  font-weight: 850;
-  letter-spacing: -0.04em;
   box-shadow: 0 9px 24px rgba(8,142,146,0.16);
 }
 .conversation-brand-mark { width: 36px; height: 36px; border-radius: 11px; font-size: 12px; }
@@ -415,7 +414,7 @@ button:disabled {
 .department-lens-button small { margin-top: 2px; color: #78908f; font-size: 8.5px; }
 .department-dot { width: 10px; height: 10px; flex: 0 0 auto; border: 3px solid color-mix(in srgb, var(--department-color) 18%, white); border-radius: 50%; background: var(--department-color); box-sizing: content-box; }
 .company-lens { --department-color: #08aeb1; min-width: 144px; }
-.company-lens-mark { width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; color: #ffffff; background: #08aeb1; font-size: 9px; font-weight: 850; box-shadow: 0 0 0 4px #e5f8f7; }
+.company-lens-mark { width: 24px; height: 24px; flex: 0 0 auto; border-radius: 50%; box-shadow: 0 0 0 4px #e5f8f7; }
 .shared-lens { --department-color: #267f83; min-width: 112px; }
 .shared-lens-mark { position: relative; width: 25px; height: 20px; flex: 0 0 auto; }
 .shared-lens-mark i { position: absolute; top: 3px; width: 13px; height: 13px; border: 2px solid #178d91; border-radius: 50%; background: rgba(230,250,250,0.8); }
@@ -488,7 +487,7 @@ button:disabled {
 .library-department-tabs strong,.library-department-tabs small { display: block; white-space: nowrap; }
 .library-department-tabs strong { color: #315051; font-size: 9.5px; }.library-department-tabs small { margin-top: 2px; color: #849695; font-size: 8px; }
 .library-department-tabs > button:first-child { min-width: 138px; }
-.company-tab-mark { width: 22px; height: 22px; display: grid !important; place-items: center; flex: 0 0 auto; border-radius: 50%; color: white; background: #08aeb1; font-size: 8px; font-weight: 850; }
+.company-tab-mark { width: 22px; height: 22px; display: grid !important; flex: 0 0 auto; border-radius: 50%; }
 .library-department-tabs .shared-tab { --department-color: #178d91; }
 
 .library-tools { display: grid; grid-template-columns: minmax(270px,0.8fr) minmax(420px,1.2fr); align-items: end; gap: 18px; margin-bottom: 24px; padding: 15px; border: 1px solid #deebe9; border-radius: 16px; background: #f9fbfa; }

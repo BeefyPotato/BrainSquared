@@ -191,10 +191,18 @@ export default function GraphView({
   const focused = useMemo(() => new Set(focusIds), [focusIds]);
   const activeIds = focused.size > 0 ? focused : highlighted;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [companyMark, setCompanyMark] = useState<HTMLImageElement | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<FGMethods | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const image = new Image();
+    image.onload = () => setCompanyMark(image);
+    image.src = '/brainsquared-mark.png';
+    return () => { image.onload = null; };
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -364,16 +372,32 @@ export default function GraphView({
             context.fill();
             context.beginPath();
             context.arc(x, y, radius, 0, Math.PI * 2);
-            context.fillStyle = '#08aeb1';
+            context.fillStyle = '#071617';
             context.fill();
             context.strokeStyle = 'rgba(255,255,255,0.9)';
             context.lineWidth = 2;
             context.stroke();
-            context.fillStyle = '#ffffff';
-            context.font = '750 12px Inter, ui-sans-serif, system-ui, sans-serif';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillText('B²', x, y + 0.5);
+            if (companyMark?.naturalWidth && companyMark.naturalHeight) {
+              const sourceSize = Math.min(companyMark.naturalWidth, companyMark.naturalHeight);
+              const sourceX = (companyMark.naturalWidth - sourceSize) / 2;
+              const sourceY = (companyMark.naturalHeight - sourceSize) / 2;
+              context.save();
+              context.beginPath();
+              context.arc(x, y, radius - 1, 0, Math.PI * 2);
+              context.clip();
+              context.drawImage(
+                companyMark,
+                sourceX,
+                sourceY,
+                sourceSize,
+                sourceSize,
+                x - radius,
+                y - radius,
+                radius * 2,
+                radius * 2,
+              );
+              context.restore();
+            }
             context.restore();
             return;
           }

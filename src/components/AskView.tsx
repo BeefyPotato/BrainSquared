@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ConversationView from '@/components/ConversationView';
+import BrandMark from '@/components/BrandMark';
 import { IconArrowUpRight, IconBook, IconLink, IconSpinner } from '@/components/icons';
 import {
   beginConversationTurn,
@@ -160,7 +161,7 @@ export default function AskView({
             </p>
 
             <div className="ask-box">
-              <span className="ask-box-mark" aria-hidden="true">B²</span>
+              <BrandMark className="ask-box-mark" />
               <input
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}

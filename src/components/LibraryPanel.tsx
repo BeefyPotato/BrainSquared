@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type CSSProperties } from 'react';
+import BrandMark from '@/components/BrandMark';
 import { ASSET_TYPES, type KGEdge, type KGNode, type NodeType } from '@/lib/types';
 import {
   DEPARTMENTS,
@@ -100,7 +101,7 @@ export default function LibraryPanel({ graph, onSelect }: {
 
       <div className="library-department-tabs" aria-label="Filter knowledge by department">
         <button className={department === 'all' ? 'is-active' : ''} onClick={() => setDepartment('all')} aria-pressed={department === 'all'}>
-          <span className="company-tab-mark">B²</span><span><strong>All departments</strong><small>{graph.nodes.filter((node) => ASSET_TYPES.includes(node.type) && node.status !== 'superseded').length}</small></span>
+          <BrandMark className="company-tab-mark" size={22} /><span><strong>All departments</strong><small>{graph.nodes.filter((node) => ASSET_TYPES.includes(node.type) && node.status !== 'superseded').length}</small></span>
         </button>
         {DEPARTMENTS.map((name) => (
           <button

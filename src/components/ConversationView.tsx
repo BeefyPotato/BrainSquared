@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { IconArrowUpRight, IconBook, IconSpinner } from '@/components/icons';
+import BrandMark from '@/components/BrandMark';
 import { getRevealWordCount, type ConversationEntry } from '@/lib/conversation';
 import type { KGEdge, KGNode } from '@/lib/types';
 
@@ -87,7 +88,7 @@ export default function ConversationView({
     <section className="conversation-workspace" aria-label="BrainSquared conversation">
       <header className="conversation-header">
         <div className="conversation-title">
-          <span className="conversation-brand-mark" aria-hidden="true">B²</span>
+          <BrandMark className="conversation-brand-mark" size={36} />
           <div>
             <span>BrainSquared</span>
             <strong>Conversation</strong>
@@ -127,7 +128,7 @@ export default function ConversationView({
                 ref={isFinal ? finalEntryRef : undefined}
                 className={`conversation-entry conversation-assistant-row is-${entry.state}`}
               >
-                <div className="conversation-avatar" aria-hidden="true">B²</div>
+                <BrandMark className="conversation-avatar" size={34} />
                 <div className="conversation-assistant-content">
                   <div className="conversation-speaker">BrainSquared</div>
                   {entry.state === 'thinking' && (
@@ -177,7 +178,7 @@ export default function ConversationView({
 
       <footer className="conversation-composer-area">
         <form className="conversation-composer" onSubmit={submit}>
-          <span className="conversation-composer-mark" aria-hidden="true">B²</span>
+          <BrandMark className="conversation-composer-mark" size={34} />
           <input
             value={draft}
             onChange={(event) => onDraftChange(event.target.value)}

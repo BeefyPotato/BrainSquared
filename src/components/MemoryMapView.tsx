@@ -10,6 +10,7 @@ import {
   type DepartmentSelection,
 } from '@/lib/departments';
 import GraphView from '@/components/GraphView';
+import BrandMark from '@/components/BrandMark';
 import NodeDrawer from '@/components/NodeDrawer';
 
 const CATEGORIES: { id: GraphCategory; label: string }[] = [
@@ -138,7 +139,7 @@ export default function MemoryMapView({
           onClick={() => setDepartment('all')}
           aria-pressed={department === 'all'}
         >
-          <span className="company-lens-mark">B²</span>
+          <BrandMark className="company-lens-mark" size={24} />
           <span><strong>Company view</strong><small>{graph.nodes.length} connected items</small></span>
         </button>
         {summaries.map((summary) => (

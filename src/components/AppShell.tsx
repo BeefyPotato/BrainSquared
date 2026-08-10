@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
+import BrandMark from '@/components/BrandMark';
 import {
   IconBarChart,
   IconBook,
@@ -47,7 +48,7 @@ export default function AppShell({
     <main className="app-shell">
       <aside className={`app-sidebar${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
         <div className="sidebar-brand">
-          <div className="brand-mark" aria-hidden="true">B²</div>
+          <BrandMark className="brand-mark" />
           <div>
             <div className="brand-name">BrainSquared</div>
             <div className="brand-caption">Your company&apos;s memory</div>

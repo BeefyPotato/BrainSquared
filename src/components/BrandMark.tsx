@@ -1,0 +1,18 @@
+import Image from 'next/image';
+
+export interface BrandMarkProps {
+  size?: number;
+  className?: string;
+  alt?: string;
+}
+
+export default function BrandMark({ size = 38, className = '', alt = '' }: BrandMarkProps) {
+  return (
+    <span
+      className={`brainsquared-mark${className ? ` ${className}` : ''}`}
+      style={{ width: size, height: size }}
+    >
+      <Image src="/brainsquared-mark.png" alt={alt} width={size} height={size} />
+    </span>
+  );
+}
