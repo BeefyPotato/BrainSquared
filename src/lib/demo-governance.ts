@@ -1,4 +1,5 @@
 import type { KGEdge, KGNode, SourceKind } from './types';
+import type { Department } from './departments';
 
 export type KnowledgeGraph = { nodes: KGNode[]; edges: KGEdge[] };
 
@@ -14,6 +15,7 @@ export interface DemoCaptureInput {
   text: string;
   uploader: string;
   sourceKind: SourceKind;
+  department: Department | null;
   createdAt: string;
 }
 
@@ -34,6 +36,9 @@ export function captureDemoKnowledge(
   const uploader = input.uploader.trim();
   if (!content) return { ok: false, graph, error: 'Knowledge text is required.' };
   if (!uploader) return { ok: false, graph, error: 'Your name is required.' };
+  if (!input.department) {
+    return { ok: false, graph, error: 'Choose a department before adding this knowledge.' };
+  }
 
   const label = content.split(/\r?\n/).find((line) => line.trim())?.trim().slice(0, 64) ?? 'New knowledge';
   const node: KGNode = {
@@ -45,7 +50,7 @@ export function captureDemoKnowledge(
     status: 'pending',
     author: uploader,
     source: { kind: input.sourceKind, name: 'Local demo submission' },
-    team: 'Back Office',
+    team: input.department,
     created_at: input.createdAt,
   };
 

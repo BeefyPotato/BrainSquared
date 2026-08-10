@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { KGNode } from './types';
+import type { Department } from './departments';
 import {
   captureDemoKnowledge,
   decideDemoKnowledge,
@@ -32,6 +33,7 @@ test('capture adds one pending local lesson without mutating company memory', ()
     text: 'Customer handoff checklist\nConfirm the owner and next meeting.',
     uploader: 'Alex Employee',
     sourceKind: 'manual',
+    department: 'Customer',
     createdAt: '2026-08-10T08:00:00.000Z',
   });
 
@@ -48,20 +50,41 @@ test('capture adds one pending local lesson without mutating company memory', ()
     status: 'pending',
     author: 'Alex Employee',
     source: { kind: 'manual', name: 'Local demo submission' },
-    team: 'Back Office',
+    team: 'Customer',
     created_at: '2026-08-10T08:00:00.000Z',
   });
   assert.notEqual(captured.graph.nodes, graph.nodes);
   assert.notEqual(captured.graph.edges, graph.edges);
 });
 
-test('capture rejects missing knowledge text or uploader without cloning the graph', () => {
+test('capture assigns the explicitly selected department instead of a fallback', () => {
+  const graph = graphWith();
+  for (const department of ['Sales', 'Marketing', 'Back Office'] as Department[]) {
+    const captured = captureDemoKnowledge(graph, {
+      id: `demo-${department}`,
+      text: 'Customer handoff checklist\nConfirm the owner and next meeting.',
+      uploader: 'Alex Employee',
+      sourceKind: 'manual',
+      department,
+      createdAt: '2026-08-10T08:00:00.000Z',
+    });
+
+    assert.equal(captured.ok, true);
+    assert.equal(captured.graph.nodes[1].team, department);
+  }
+});
+
+test('capture rejects missing text, uploader, or department without cloning the graph', () => {
   const graph = graphWith();
   const base = {
-    id: 'capture', sourceKind: 'manual' as const, createdAt: '2026-08-10T08:00:00.000Z',
+    id: 'capture', sourceKind: 'manual' as const, department: 'Sales' as const,
+    createdAt: '2026-08-10T08:00:00.000Z',
   };
   const missingText = captureDemoKnowledge(graph, { ...base, text: '   ', uploader: 'Alex' });
   const missingUploader = captureDemoKnowledge(graph, { ...base, text: 'Useful note', uploader: ' ' });
+  const missingDepartment = captureDemoKnowledge(graph, {
+    ...base, text: 'Useful note', uploader: 'Alex', department: null,
+  });
 
   assert.deepEqual({ ok: missingText.ok, error: missingText.error }, {
     ok: false, error: 'Knowledge text is required.',
@@ -69,8 +92,12 @@ test('capture rejects missing knowledge text or uploader without cloning the gra
   assert.deepEqual({ ok: missingUploader.ok, error: missingUploader.error }, {
     ok: false, error: 'Your name is required.',
   });
+  assert.deepEqual({ ok: missingDepartment.ok, error: missingDepartment.error }, {
+    ok: false, error: 'Choose a department before adding this knowledge.',
+  });
   assert.equal(missingText.graph, graph);
   assert.equal(missingUploader.graph, graph);
+  assert.equal(missingDepartment.graph, graph);
 });
 
 test('C-Suite decisions approve or flag only pending knowledge', () => {
