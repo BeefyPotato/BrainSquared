@@ -1,187 +1,179 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { ASSET_TYPES, type KGNode, type KGEdge } from '@/lib/types';
-import { IconClose, IconArrowUpRight, IconEdit, IconSave, IconSpinner } from '@/components/icons';
-import { color, font, inputStyle, primaryButtonStyle, radius, secondaryButtonStyle, shadow, space, statusSoft, statusText, tagStyle } from '@/components/theme';
 
-const EDGE_LABELS: Record<string, string> = {
-  derived_from: 'Derived from', authored_by: 'Authored by', used_in: 'Used in',
-  supports: 'Supports', contradicts: 'Contradicts', superseded_by: 'Superseded by',
-  reviewed_by: 'Reviewed', governs: 'Cites standard',
-};
+import { useState } from 'react';
+import { ASSET_TYPES, type KGEdge, type KGNode } from '@/lib/types';
+import { IconClose, IconEdit, IconSave, IconSpinner } from '@/components/icons';
+import ConnectionTrail from '@/components/ConnectionTrail';
+import { getRoleCapabilities, type DemoRole } from '@/lib/access';
+import {
+  color,
+  font,
+  inputStyle,
+  primaryButtonStyle,
+  radius,
+  secondaryButtonStyle,
+  shadow,
+  space,
+  statusSoft,
+  statusText,
+  tagStyle,
+} from '@/components/theme';
 
-export default function NodeDrawer({ graph, nodeId, onClose, onJump }: {
+export default function NodeDrawer({ graph, nodeId, onClose, onJump, role, dataMode, onDemoEdit }: {
   graph: { nodes: KGNode[]; edges: KGEdge[] };
   nodeId: string;
   onClose: () => void;
   onJump: (id: string) => void;
+  role: DemoRole;
+  dataMode: 'loading' | 'live' | 'demo';
+  onDemoEdit: (input: { nodeId: string; content: string; context: string; editor: string }) => string | null;
 }) {
-  const node = graph.nodes.find(n => n.id === nodeId);
+  const node = graph.nodes.find((candidate) => candidate.id === nodeId);
   const [editing, setEditing] = useState(false);
-  const [content, setContent] = useState('');
-  const [context, setContext] = useState('');
+  const [content, setContent] = useState(node?.content ?? '');
+  const [context, setContext] = useState(node?.context ?? '');
   const [editor, setEditor] = useState('');
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    setEditing(false);
-    setContent(node?.content ?? '');
-    setContext(node?.context ?? '');
-  }, [nodeId, node?.content, node?.context]);
+  const [error, setError] = useState('');
 
   if (!node) return null;
   const editable = ASSET_TYPES.includes(node.type) && node.status !== 'superseded';
-  const related = graph.edges
-    .filter(e => e.from_node === nodeId || e.to_node === nodeId)
-    .map(e => {
-      const otherId = e.from_node === nodeId ? e.to_node : e.from_node;
-      const other = graph.nodes.find(n => n.id === otherId);
-      const dir = e.from_node === nodeId ? '→' : '←';
-      return other ? { edge: e, other, dir } : null;
-    })
-    .filter(Boolean) as { edge: KGEdge; other: KGNode; dir: string }[];
+  const canEdit = getRoleCapabilities(role).canEdit;
 
   async function save() {
-    if (!content.trim() || !editor.trim()) return;
+    setError('');
+    if (!content.trim() || !editor.trim()) {
+      setError('Add the knowledge and your name before saving.');
+      return;
+    }
+    if (dataMode !== 'live') {
+      const createdId = onDemoEdit({ nodeId, content, context, editor });
+      if (!createdId) {
+        setError('This knowledge could not be updated. It may already have a newer version.');
+        return;
+      }
+      setEditing(false);
+      onJump(createdId);
+      return;
+    }
     setBusy(true);
     try {
-      const res = await fetch('/api/edit', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const response = await fetch('/api/edit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nodeId, content, context, editor }),
       });
-      const json = await res.json();
+      const json = await response.json();
+      if (!response.ok) {
+        setError('This knowledge could not be updated. Please try again.');
+        return;
+      }
       if (json.ok && json.createdNodeIds?.[0]) {
         setEditing(false);
         onJump(json.createdNodeIds[0]);
       }
-    } finally { setBusy(false); }
+    } catch {
+      setError('This knowledge could not be updated. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <aside
+      className="node-drawer"
       style={{
-        position: 'absolute', right: 16, top: 16, bottom: 16, width: 360, zIndex: 20,
-        background: color.surface, border: `1px solid ${color.border}`, borderRadius: radius.lg,
+        position: 'absolute', right: 16, top: 16, bottom: 16, width: 370, zIndex: 20,
+        background: color.surface, border: `1px solid ${color.border}`, borderRadius: radius.xl,
         boxShadow: shadow.lg, padding: space.xl, overflowY: 'auto', fontFamily: font.family,
       }}
     >
       <button
         onClick={onClose}
-        aria-label="Close"
+        aria-label="Close details"
         style={{
-          float: 'right', background: 'transparent', border: 'none', color: color.textFaint,
-          width: 28, height: 28, borderRadius: radius.sm, display: 'grid', placeItems: 'center',
+          float: 'right', background: color.surface2, border: `1px solid ${color.border}`, color: color.textFaint,
+          width: 30, height: 30, borderRadius: radius.sm, display: 'grid', placeItems: 'center',
         }}
       >
-        <IconClose size={16} />
+        <IconClose size={15} />
       </button>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <span style={{ fontSize: 10, fontWeight: 700, color: color.textFaint, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-          {node.type.replace('_', ' ')}
-        </span>
+        <span className="drawer-label">{node.type.replace('_', ' ')}</span>
         <span style={tagStyle(statusSoft[node.status] ?? color.surface2, statusText[node.status] ?? color.textMuted)}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: color[node.status] }} />
           {node.status}
         </span>
       </div>
 
-      <h2 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 16px', color: color.text, lineHeight: 1.3 }}>{node.label}</h2>
+      <h2 style={{ fontSize: 19, fontWeight: 760, margin: '0 34px 17px 0', color: color.text, lineHeight: 1.28, letterSpacing: '-0.025em' }}>
+        {node.label}
+      </h2>
 
       {editing ? (
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ fontSize: 10, fontWeight: 700, color: color.textFaint, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 6 }}>
-            Content
-          </label>
+        <div style={{ marginBottom: 18 }}>
+          <label htmlFor="drawer-knowledge" className="drawer-label" style={{ display: 'block', marginBottom: 6 }}>The knowledge</label>
           <textarea
+            id="drawer-knowledge"
             style={{ ...inputStyle, height: 120, resize: 'vertical', marginBottom: 12, lineHeight: 1.5 }}
             value={content}
-            onChange={e => setContent(e.target.value)}
+            onChange={(event) => setContent(event.target.value)}
           />
-          <label style={{ fontSize: 10, fontWeight: 700, color: color.textFaint, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 6 }}>
-            Why (context)
-          </label>
+          <label htmlFor="drawer-context" className="drawer-label" style={{ display: 'block', marginBottom: 6 }}>Why this matters</label>
           <textarea
-            style={{ ...inputStyle, height: 70, resize: 'vertical', marginBottom: 12, lineHeight: 1.5 }}
+            id="drawer-context"
+            style={{ ...inputStyle, height: 78, resize: 'vertical', marginBottom: 12, lineHeight: 1.5 }}
             value={context}
-            onChange={e => setContext(e.target.value)}
+            onChange={(event) => setContext(event.target.value)}
           />
-          <label style={{ fontSize: 10, fontWeight: 700, color: color.textFaint, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 6 }}>
-            Your name
-          </label>
-          <input style={{ ...inputStyle, marginBottom: 12 }} placeholder="Your name" value={editor} onChange={e => setEditor(e.target.value)} />
-
-          <button onClick={save} disabled={busy} style={{ ...primaryButtonStyle(busy), width: '100%', marginBottom: 8 }}>
+          <label htmlFor="drawer-editor" className="drawer-label" style={{ display: 'block', marginBottom: 6 }}>Your name</label>
+          <input id="drawer-editor" style={{ ...inputStyle, marginBottom: 12 }} placeholder="Your name" value={editor} onChange={(event) => setEditor(event.target.value)} />
+          <button onClick={() => void save()} disabled={busy} style={{ ...primaryButtonStyle(busy), width: '100%', marginBottom: 8 }}>
             {busy ? <IconSpinner size={13} /> : <IconSave size={13} />}
-            {busy ? 'Saving — Auditor reviewing…' : 'Save as new version'}
+            {busy ? 'Saving and checking…' : 'Save as a new version'}
           </button>
           <button onClick={() => setEditing(false)} style={{ ...secondaryButtonStyle, width: '100%' }}>Cancel</button>
+          {error && <p className="inline-error" role="alert">{error}</p>}
           <p style={{ fontSize: 10.5, color: color.textFaint, lineHeight: 1.5, marginTop: 8 }}>
-            Saving creates a new version. The old one stays viewable, and the Auditor reviews your change against firm standards.
+            The old version stays viewable, and the AI librarians check your change against company standards.
           </p>
         </div>
       ) : (
         <>
           {node.content && (
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: color.textFaint, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Content</div>
-              <p style={{ fontSize: 13, whiteSpace: 'pre-wrap', margin: 0, color: color.text, lineHeight: 1.55 }}>{node.content}</p>
-            </div>
+            <section className="drawer-section">
+              <div className="drawer-label">The knowledge</div>
+              <p>{node.content}</p>
+            </section>
           )}
 
           {node.context && (
-            <div style={{ marginBottom: 16, borderLeft: `2px solid ${color.brand}`, background: color.brandSoft, borderRadius: `0 ${radius.sm}px ${radius.sm}px 0`, padding: '10px 12px' }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: color.brandText, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>Why it works</div>
-              <p style={{ fontSize: 13, whiteSpace: 'pre-wrap', margin: 0, color: color.text, lineHeight: 1.55 }}>{node.context}</p>
+            <section className="drawer-context">
+              <div className="drawer-label">Why this matters</div>
+              <p>{node.context}</p>
+            </section>
+          )}
+
+          {(node.author || node.source) && (
+            <div className="drawer-byline">
+              {node.author ? `Created by ${node.author}` : 'Creator not recorded'}
+              {node.source ? ` · from ${node.source.name}` : ''}
             </div>
           )}
 
-          {node.author && (
-            <p style={{ fontSize: 11, color: color.textMuted, marginBottom: 12 }}>
-              By {node.author}{node.source ? ` · from ${node.source.name}` : ''}
-            </p>
-          )}
-
-          {editable && (
-            <button
-              onClick={() => setEditing(true)}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 16,
-                padding: '6px 12px', background: 'transparent', border: `1px solid ${color.brand}`,
-                borderRadius: radius.sm, color: color.brandText, fontSize: 11.5, fontWeight: 600, fontFamily: font.family,
-              }}
-            >
-              <IconEdit size={12} /> Edit (creates new version)
+          {editable && canEdit && (
+            <button className="drawer-edit-button" onClick={() => setEditing(true)}>
+              <IconEdit size={13} /> Improve this knowledge
             </button>
           )}
+          {editable && !canEdit && (
+            <p className="permission-notice">C-Suite approval is required to edit company knowledge.</p>
+          )}
         </>
       )}
 
-      {related.length > 0 && (
-        <>
-          <div style={{ fontSize: 10, fontWeight: 700, color: color.textFaint, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
-            Provenance &amp; connections
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {related.map(({ edge, other, dir }) => (
-              <button
-                key={edge.id}
-                onClick={() => onJump(other.id)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
-                  padding: '9px 10px', background: color.surface2, border: `1px solid ${color.border}`,
-                  borderRadius: radius.sm, color: color.text, fontSize: 12, fontFamily: font.family,
-                }}
-              >
-                <IconArrowUpRight size={13} style={{ color: color.brandText, flexShrink: 0 }} />
-                <span style={{ color: color.brandText, fontWeight: 600 }}>{EDGE_LABELS[edge.type] ?? edge.type}</span>
-                <span style={{ color: color.textFaint }}>{dir}</span>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{other.label}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      <ConnectionTrail nodeId={nodeId} nodes={graph.nodes} edges={graph.edges} onJump={onJump} />
     </aside>
   );
 }

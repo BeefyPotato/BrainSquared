@@ -5,16 +5,16 @@ import type { CSSProperties } from 'react';
 // spacing stays on the 4/8 rhythm. Sidebar keeps the mock's dark teal shell.
 export const color = {
   // Light content canvas
-  bg: '#f2f8f7',
+  bg: '#f7faf9',
   bgElevated: '#ffffff',
   surface: '#ffffff',
-  surfaceHover: '#f0f7f6',
-  surface2: '#f6fbfa',
-  border: '#d8e8e6',
-  borderStrong: '#c2dad7',
-  text: '#14292b',
-  textMuted: '#44605f',
-  textFaint: '#5c7877',
+  surfaceHover: '#eff8f7',
+  surface2: '#f5f9f8',
+  border: '#dce9e7',
+  borderStrong: '#bfd8d5',
+  text: '#10292b',
+  textMuted: '#526c6c',
+  textFaint: '#6f8584',
 
   // Dark teal shell (sidebar + welcome hero), from the mock
   shell: '#0d2426',
@@ -25,10 +25,10 @@ export const color = {
   shellTextMuted: '#a7bfbd',
   shellTextFaint: '#84a09e',
 
-  brand: '#0f9d98',
-  brandDark: '#0b7773',
-  brandSoft: '#e2f5f3',
-  brandText: '#0b6e6a',
+  brand: '#08aeb1',
+  brandDark: '#087f83',
+  brandSoft: '#e5f8f7',
+  brandText: '#08777a',
 
   danger: '#ef4444',
   dangerSoft: 'rgba(239,68,68,0.10)',
@@ -73,7 +73,7 @@ export const shadow = {
 };
 
 export const font = {
-  family: "var(--font-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+  family: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
 };
 
 export const cardStyle: CSSProperties = {

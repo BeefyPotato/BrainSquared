@@ -1,19 +1,27 @@
 'use client';
 import { useState } from 'react';
-import type { KGNode, KGEdge } from '@/lib/types';
+import { ASSET_TYPES, type KGNode, type KGEdge } from '@/lib/types';
 import { IconEdit, IconLayers, IconShield, IconScale, IconSpinner } from '@/components/icons';
 import { color, font, heroStyle, heroSubStyle, heroTitleStyle, primaryButtonStyle, radius, tagStyle } from '@/components/theme';
+import ApprovalQueue from '@/components/ApprovalQueue';
+import { getRoleCapabilities, type DemoRole } from '@/lib/access';
 
 const AGENT_ICON: Record<string, typeof IconEdit> = { scribe: IconEdit, curator: IconLayers, auditor: IconShield };
 // Verbatim type-family hues stay on the graph; these are their AA-readable text pairs.
 const AGENT_TEXT: Record<string, string> = { scribe: '#6d28d9', curator: '#a21caf', auditor: color.brandText };
 const AGENT_NAME: Record<string, string> = { scribe: 'Scribe', curator: 'Curator', auditor: 'Auditor' };
 
-export default function CouncilLog({ graph, onHighlight }: {
+export default function CouncilLog({ graph, onHighlight, role, dataMode, onDecision }: {
   graph: { nodes: KGNode[]; edges: KGEdge[] };
   onHighlight: (ids: string[]) => void;
+  role: DemoRole;
+  dataMode: 'loading' | 'live' | 'demo';
+  onDecision: (nodeId: string, decision: 'approve' | 'needs_changes') => string | null;
 }) {
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const capabilities = getRoleCapabilities(role);
+  const pending = graph.nodes.filter((node) => ASSET_TYPES.includes(node.type) && node.status === 'pending');
   const actions = graph.nodes
     .filter(n => n.type === 'agent_action')
     .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
@@ -26,8 +34,19 @@ export default function CouncilLog({ graph, onHighlight }: {
   }
 
   async function runCouncil() {
+    if (!capabilities.canRunReview) return;
+    setError('');
+    if (dataMode !== 'live') {
+      document.getElementById('approval-queue')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
     setBusy(true);
-    try { await fetch('/api/council', { method: 'POST' }); } finally { setBusy(false); }
+    try {
+      const response = await fetch('/api/council', { method: 'POST' });
+      if (!response.ok) setError('The company review could not be started. Please try again.');
+    } catch {
+      setError('The company review could not be started. Please try again.');
+    } finally { setBusy(false); }
   }
 
   function when(a: KGNode) {
@@ -40,16 +59,32 @@ export default function CouncilLog({ graph, onHighlight }: {
     <div style={{ fontFamily: font.family }}>
       <div style={heroStyle}>
         <div>
-          <h1 style={heroTitleStyle}>Council log</h1>
+          <h1 style={heroTitleStyle}>Meet your AI librarians</h1>
           <p style={heroSubStyle}>
-            Every agent verdict, in order — read directly off the graph, nothing hidden.
-            Click a verdict to trace it on the memory map.
+            Scribe captures useful ideas, Curator connects them, and Auditor keeps them aligned with company rules.
+            Every decision stays visible and traceable.
           </p>
         </div>
         <button onClick={runCouncil} disabled={busy} style={primaryButtonStyle(busy)}>
           {busy ? <IconSpinner size={14} /> : <IconScale size={15} />}
-          {busy ? 'Council in session…' : 'Run Council — re-review all knowledge'}
+          {busy ? 'Reviewing company memory…' : 'Review company memory'}
         </button>
+      </div>
+
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      <ApprovalQueue pending={pending} canDecide={capabilities.canDecidePending} dataMode={dataMode} onDecision={onDecision} />
+
+      <div className="librarian-role-grid">
+        {[
+          { name: 'Scribe', role: 'Finds reusable ideas', detail: 'Turns conversations and notes into clear knowledge.', Icon: IconEdit, tone: '#6d28d9' },
+          { name: 'Curator', role: 'Connects related work', detail: 'Finds duplicates and keeps the strongest version.', Icon: IconLayers, tone: '#a21caf' },
+          { name: 'Auditor', role: 'Checks company rules', detail: 'Explains what is trusted, flagged or needs review.', Icon: IconShield, tone: color.brandText },
+        ].map(({ name, role, detail, Icon, tone }) => (
+          <article key={name} className="librarian-role-card">
+            <span style={{ color: tone, background: `${tone}12` }}><Icon size={17} /></span>
+            <div><strong>{name}</strong><b>{role}</b><p>{detail}</p></div>
+          </article>
+        ))}
       </div>
 
       {actions.length === 0 && (
@@ -59,7 +94,7 @@ export default function CouncilLog({ graph, onHighlight }: {
             borderRadius: radius.lg, color: color.textMuted, fontSize: 13.5, background: color.surface2,
           }}
         >
-          No council activity yet — capture something, and the verdicts appear here.
+          No librarian activity yet — add something, and their decisions will appear here.
         </div>
       )}
 

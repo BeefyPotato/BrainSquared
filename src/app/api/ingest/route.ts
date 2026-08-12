@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { runIngestPipeline } from '@/lib/agents/pipeline';
+import { normalizeDepartment } from '@/lib/departments';
 
 export const maxDuration = 120;
 
@@ -14,6 +15,7 @@ export async function POST(req: Request) {
       uploader: body.uploader,
       sourceKind: body.sourceKind ?? 'manual',
       sourceName: body.sourceName ?? `upload by ${body.uploader}`,
+      department: normalizeDepartment(body.department),
     });
     return NextResponse.json(result);
   } catch (e) {

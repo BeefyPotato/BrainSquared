@@ -2,8 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import type { KGNode, KGEdge, NodeStatus } from './types';
 
 export const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://demo.supabase.co',
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'demo-anon-key'
 );
 
 export function newId(prefix: string): string {

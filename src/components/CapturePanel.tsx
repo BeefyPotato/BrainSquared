@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import type { SourceKind, PipelineResult } from '@/lib/types';
+import { DEPARTMENTS, DEPARTMENT_META, type Department } from '@/lib/departments';
 import { IconMessage, IconHash, IconFileText, IconNote, IconUpload, IconSpinner, IconCheck, IconAlertTriangle, IconEdit, IconLayers, IconShield } from '@/components/icons';
 import { cardHeadStyle, cardStyle, color, font, heroStyle, heroSubStyle, heroTitleStyle, inputStyle, primaryButtonStyle, radius, space, tagStyle } from '@/components/theme';
 
@@ -13,34 +14,56 @@ const KINDS: { v: SourceKind; l: string; hint: string; icon: typeof IconMessage 
 ];
 
 const COUNCIL_STEPS: { icon: typeof IconEdit; c: string; title: string; text: string }[] = [
-  { icon: IconEdit, c: '#6d28d9', title: 'The Scribe distills', text: 'Pulls out the reusable pieces — prompts, workflows, lessons — and keeps why they worked.' },
-  { icon: IconLayers, c: '#a21caf', title: 'The Curator organizes', text: 'Merges duplicates with what the firm already knows and links related work.' },
-  { icon: IconShield, c: color.brandText, title: 'The Auditor checks', text: 'Reviews everything against current firm standards and decisions, and explains its verdict.' },
+  { icon: IconEdit, c: '#6d28d9', title: 'Scribe finds the useful parts', text: 'Pulls out reusable prompts, workflows and lessons — including why they worked.' },
+  { icon: IconLayers, c: '#a21caf', title: 'Curator connects them', text: 'Spots repeated ideas and links them to what your company already knows.' },
+  { icon: IconShield, c: color.brandText, title: 'Auditor checks the rules', text: 'Checks new knowledge against current company standards and explains every decision.' },
 ];
 
 const LABEL: React.CSSProperties = {
   fontSize: 12, fontWeight: 700, color: color.textMuted, display: 'block', marginBottom: 6,
 };
 
-export default function CapturePanel({ onDone }: { onDone: () => void }) {
+export default function CapturePanel({ onDone, dataMode, onDemoCapture }: {
+  onDone: () => void;
+  dataMode: 'loading' | 'live' | 'demo';
+  onDemoCapture: (input: { text: string; uploader: string; sourceKind: SourceKind; department: Department }) => string | null;
+}) {
   const [text, setText] = useState('');
   const [uploader, setUploader] = useState('');
   const [kind, setKind] = useState<SourceKind>('claude_conversation');
+  const [department, setDepartment] = useState<Department | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PipelineResult | null>(null);
+  const [localResult, setLocalResult] = useState<{ ok: boolean; message: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function submit() {
     if (!text.trim() || !uploader.trim()) return;
-    setBusy(true); setResult(null);
+    if (!department) {
+      setLocalResult({ ok: false, message: 'Choose a department before adding this knowledge.' });
+      return;
+    }
+    setBusy(true); setResult(null); setLocalResult(null);
+    if (dataMode !== 'live') {
+      const nodeId = onDemoCapture({ text, uploader, sourceKind: kind, department });
+      if (nodeId) {
+        setText('');
+        setDepartment(null);
+        setLocalResult({ ok: true, message: 'Added to company memory and waiting for C-Suite approval.' });
+      } else {
+        setLocalResult({ ok: false, message: 'That knowledge could not be added. Please check the fields and try again.' });
+      }
+      setBusy(false);
+      return;
+    }
     try {
       const res = await fetch('/api/ingest', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, uploader, sourceKind: kind, sourceName: `${kind} from ${uploader}` }),
+        body: JSON.stringify({ text, uploader, sourceKind: kind, sourceName: `${kind} from ${uploader}`, department }),
       });
       const json: PipelineResult = await res.json();
       setResult(json);
-      if (json.ok) { setText(''); onDone(); }
+      if (json.ok) { setText(''); setDepartment(null); onDone(); }
     } finally { setBusy(false); }
   }
 
@@ -55,9 +78,9 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
     <div style={{ fontFamily: font.family }}>
       <div style={heroStyle}>
         <div>
-          <h1 style={heroTitleStyle}>Capture knowledge</h1>
+          <h1 style={heroTitleStyle}>Add knowledge</h1>
           <p style={heroSubStyle}>
-            Drop in the exhaust of AI work — conversations, threads, configs. Nothing to write up; the Council does the rest.
+            Paste something your team already created. BrainSquared finds what is worth keeping, then connects and checks it for you.
           </p>
         </div>
       </div>
@@ -97,16 +120,44 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
         })}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)', gap: 16, alignItems: 'start' }}>
+      <div className="capture-columns" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 0.85fr)', gap: 16, alignItems: 'start' }}>
         <section style={cardStyle}>
           <div style={cardHeadStyle}>
             <div>
-              <strong style={{ fontSize: 14, display: 'block' }}>What did you learn?</strong>
-              <small style={{ fontSize: 12, color: color.textMuted }}>You choose exactly what goes in.</small>
+              <strong style={{ fontSize: 14, display: 'block' }}>Add what you already have</strong>
+              <small style={{ fontSize: 12, color: color.textMuted }}>A conversation, decision, lesson or useful setup.</small>
             </div>
             <span style={tagStyle(color.brandSoft, color.brandText)}>{KINDS.find(k => k.v === kind)?.l}</span>
           </div>
           <div style={{ padding: 16 }}>
+            <fieldset className="capture-department-fieldset">
+              <legend>Which department owns this?</legend>
+              <p>Choose where this knowledge should appear in the library and memory map.</p>
+              <div className="capture-department-grid">
+                {DEPARTMENTS.map((name) => {
+                  const selected = department === name;
+                  const meta = DEPARTMENT_META[name];
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={selected}
+                      className={selected ? 'is-selected' : ''}
+                      style={{ '--department-color': meta.color, '--department-soft': meta.soft } as React.CSSProperties}
+                      onClick={() => {
+                        setDepartment(name);
+                        setLocalResult(null);
+                      }}
+                    >
+                      <span aria-hidden="true" />
+                      <strong>{name}</strong>
+                      {selected && <small>Selected</small>}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
             <label htmlFor="capture-name" style={LABEL}>Your name</label>
             <input
               id="capture-name"
@@ -116,11 +167,11 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
               onChange={e => setUploader(e.target.value)}
             />
 
-            <label htmlFor="capture-text" style={LABEL}>Raw text</label>
+            <label htmlFor="capture-text" style={LABEL}>Conversation, notes or instructions</label>
             <textarea
               id="capture-text"
               style={{ ...inputStyle, height: 200, resize: 'vertical', marginBottom: 8, lineHeight: 1.55 }}
-              placeholder="Paste raw text…"
+              placeholder="Paste it here — no tidying needed…"
               value={text}
               onChange={e => setText(e.target.value)}
             />
@@ -137,9 +188,13 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
               <IconUpload size={14} /> Upload a file instead
             </button>
 
-            <button onClick={submit} disabled={busy} style={{ ...primaryButtonStyle(busy), width: '100%' }}>
+            <button
+              onClick={submit}
+              disabled={busy || !text.trim() || !uploader.trim() || !department}
+              style={{ ...primaryButtonStyle(busy || !text.trim() || !uploader.trim() || !department), width: '100%' }}
+            >
               {busy && <IconSpinner size={14} />}
-              {busy ? 'The Council is reviewing…' : 'Capture into memory'}
+              {busy ? 'The AI librarians are working…' : 'Add to company memory'}
             </button>
 
             {result && (
@@ -162,14 +217,20 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
                 </span>
               </div>
             )}
+            {localResult && (
+              <div className={`capture-result ${localResult.ok ? 'is-success' : 'is-error'}`} role="status">
+                {localResult.ok ? <IconCheck size={15} /> : <IconAlertTriangle size={15} />}
+                <span>{localResult.message}</span>
+              </div>
+            )}
           </div>
         </section>
 
         <aside style={cardStyle}>
           <div style={cardHeadStyle}>
             <div>
-              <strong style={{ fontSize: 14, display: 'block' }}>What happens next</strong>
-              <small style={{ fontSize: 12, color: color.textMuted }}>Three AI librarians review every capture.</small>
+              <strong style={{ fontSize: 14, display: 'block' }}>BrainSquared does the organising</strong>
+              <small style={{ fontSize: 12, color: color.textMuted }}>Three AI librarians help every new idea.</small>
             </div>
           </div>
           <div style={{ padding: 16, display: 'grid', gap: 14 }}>
@@ -196,7 +257,7 @@ export default function CapturePanel({ onDone }: { onDone: () => void }) {
                 fontSize: 12.5, color: color.text, lineHeight: 1.5,
               }}
             >
-              Every verdict shows up in the Council Log and on the memory map — nothing is changed silently.
+              Every decision appears in AI librarians and on the memory map — nothing changes silently.
             </div>
           </div>
         </aside>

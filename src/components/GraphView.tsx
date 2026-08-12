@@ -1,94 +1,317 @@
 'use client';
+
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import type { KGNode, KGEdge } from '@/lib/types';
-import { color, radius } from '@/components/theme';
-import type { ForceGraphMethods, ForceGraphProps, NodeObject, LinkObject } from 'react-force-graph-2d';
+import type { KGEdge, KGNode } from '@/lib/types';
+import {
+  DEPARTMENTS,
+  DEPARTMENT_META,
+  buildConstellationLayout,
+  isSharedNode,
+  normalizeDepartment,
+  type Department,
+  type DepartmentSelection,
+} from '@/lib/departments';
+import { getGraphNodeLabelPresentation } from '@/lib/graph-ui';
+import { color } from '@/components/theme';
+import type { ForceGraphMethods, ForceGraphProps, LinkObject, NodeObject } from 'react-force-graph-2d';
 
-type EdgeMeta = { type: string };
-type GraphNode = NodeObject<KGNode>;
-type GraphLink = LinkObject<KGNode, EdgeMeta>;
+type LayoutKind = 'company' | 'department' | 'item';
+type ConstellationNodeData = KGNode & {
+  layoutKind: LayoutKind;
+  department: Department | 'company';
+  itemCount?: number;
+  fx: number;
+  fy: number;
+};
+type EdgeMeta = {
+  type: string;
+  linkKind: 'spine' | 'branch' | 'relationship';
+  department?: Department;
+  crossDepartment?: boolean;
+};
+type GraphNode = NodeObject<ConstellationNodeData>;
+type GraphLink = LinkObject<ConstellationNodeData, EdgeMeta>;
 type FGMethods = ForceGraphMethods<GraphNode, GraphLink>;
 
-const ForceGraph2D = dynamic<ForceGraphProps<KGNode, EdgeMeta> & { ref?: MutableRefObject<FGMethods | undefined> }>(
+const COMPANY_ID = '__company__';
+const departmentId = (department: Department) => `__department__:${department}`;
+
+const ForceGraph2D = dynamic<ForceGraphProps<ConstellationNodeData, EdgeMeta> & { ref?: MutableRefObject<FGMethods | undefined> }>(
   () => import('react-force-graph-2d'),
-  { ssr: false }
+  { ssr: false },
 );
 
 const STATUS_COLORS: Record<string, string> = {
-  pending: color.pending, approved: color.approved, flagged: color.flagged, superseded: color.superseded,
+  pending: color.pending,
+  approved: color.approved,
+  flagged: color.flagged,
+  superseded: color.superseded,
 };
+
 const TYPE_COLORS: Record<string, string> = {
-  person: color.person, project: color.project, source: color.source, agent_action: color.agentAction,
+  person: color.person,
+  project: color.project,
+  source: color.source,
+  agent_action: color.agentAction,
 };
 
-// Obsidian-style hierarchy: asset nodes (the actual captured knowledge) read as the
-// biggest hubs; agent_action entries are ephemeral governance log markers, smallest.
 const NODE_RADIUS: Record<string, number> = {
-  agent_action: 2.4,
-  source: 3.6,
-  person: 4.6,
-  project: 4.6,
-  prompt: 5.8, workflow: 5.8, agent_config: 5.8, lesson: 5.8, decision: 5.8, standard: 5.8,
+  agent_action: 2.2,
+  source: 3.4,
+  person: 4.5,
+  project: 4.5,
+  prompt: 5.8,
+  workflow: 5.8,
+  agent_config: 5.8,
+  lesson: 5.8,
+  decision: 5.8,
+  standard: 5.8,
 };
 
-const LEGEND: { label: string; c: string }[] = [
-  { label: 'Person', c: color.person },
-  { label: 'Project', c: color.project },
-  { label: 'Source', c: color.source },
-  { label: 'Agent action', c: color.agentAction },
-];
-
-function truncateLabel(s: string, max: number) {
-  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+function syntheticNode(
+  id: string,
+  label: string,
+  layoutKind: LayoutKind,
+  department: Department | 'company',
+  x: number,
+  y: number,
+  itemCount?: number,
+): ConstellationNodeData {
+  return {
+    id,
+    label,
+    layoutKind,
+    department,
+    itemCount,
+    fx: x,
+    fy: y,
+    type: 'project',
+    content: '',
+    context: '',
+    status: 'approved',
+    author: null,
+    source: null,
+    team: department === 'company' ? null : department,
+  };
 }
 
-export default function GraphView({ graph, highlightIds, onNodeClick }: {
+export default function GraphView({
+  graph,
+  highlightIds,
+  focusIds = [],
+  activeDepartment = 'all',
+  onDepartmentSelect = () => undefined,
+  onNodeClick,
+}: {
   graph: { nodes: KGNode[]; edges: KGEdge[] };
   highlightIds: string[];
+  focusIds?: string[];
+  activeDepartment?: DepartmentSelection;
+  onDepartmentSelect?: (department: DepartmentSelection) => void;
   onNodeClick: (id: string) => void;
 }) {
-  const data = useMemo(() => ({
-    nodes: graph.nodes.map(n => ({ ...n })),
-    links: graph.edges
-      .filter(e => graph.nodes.some(n => n.id === e.from_node) && graph.nodes.some(n => n.id === e.to_node))
-      .map(e => ({ source: e.from_node, target: e.to_node, type: e.type })),
-  }), [graph]);
+  const sharedIds = useMemo(() => new Set(
+    graph.nodes.filter((node) => isSharedNode(node.id, graph.nodes, graph.edges)).map((node) => node.id),
+  ), [graph.edges, graph.nodes]);
 
-  const hi = new Set(highlightIds);
-  const dimmed = hi.size > 0;
+  const data = useMemo(() => {
+    const positions = buildConstellationLayout(graph.nodes);
+    const positionsById = new Map(positions.map((position) => [position.id, position]));
+    const counts = Object.fromEntries(DEPARTMENTS.map((department) => [
+      department,
+      graph.nodes.filter((node) => normalizeDepartment(node.team) === department).length,
+    ])) as Record<Department, number>;
 
+    const nodes: ConstellationNodeData[] = [syntheticNode(COMPANY_ID, 'BrainSquared', 'company', 'company', 0, 0)];
+    DEPARTMENTS.forEach((department) => {
+      const position = positionsById.get(`department:${department}`)!;
+      nodes.push(syntheticNode(
+        departmentId(department),
+        department,
+        'department',
+        department,
+        position.x,
+        position.y,
+        counts[department],
+      ));
+    });
+    graph.nodes.forEach((node) => {
+      const position = positionsById.get(node.id)!;
+      nodes.push({
+        ...node,
+        layoutKind: 'item',
+        department: normalizeDepartment(node.team),
+        fx: position.x,
+        fy: position.y,
+      });
+    });
+
+    const links: GraphLink[] = [];
+    DEPARTMENTS.forEach((department) => {
+      links.push({
+        source: COMPANY_ID,
+        target: departmentId(department),
+        type: 'department_spine',
+        linkKind: 'spine',
+        department,
+      });
+    });
+    graph.nodes.forEach((node) => {
+      const department = normalizeDepartment(node.team);
+      links.push({
+        source: departmentId(department),
+        target: node.id,
+        type: 'department_branch',
+        linkKind: 'branch',
+        department,
+      });
+    });
+    graph.edges
+      .filter((edge) => graph.nodes.some((node) => node.id === edge.from_node) && graph.nodes.some((node) => node.id === edge.to_node))
+      .forEach((edge) => {
+        const sourceNode = graph.nodes.find((node) => node.id === edge.from_node)!;
+        const targetNode = graph.nodes.find((node) => node.id === edge.to_node)!;
+        links.push({
+          source: edge.from_node,
+          target: edge.to_node,
+          type: edge.type,
+          linkKind: 'relationship',
+          crossDepartment: normalizeDepartment(sourceNode.team) !== normalizeDepartment(targetNode.team),
+        });
+      });
+
+    return { nodes, links };
+  }, [graph.edges, graph.nodes]);
+
+  const highlighted = useMemo(() => new Set(highlightIds), [highlightIds]);
+  const focused = useMemo(() => new Set(focusIds), [focusIds]);
+  const activeIds = focused.size > 0 ? focused : highlighted;
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [companyMark, setCompanyMark] = useState<HTMLImageElement | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const fgRef = useRef<FGMethods | undefined>(undefined);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const update = () => setSize({ width: el.clientWidth, height: el.clientHeight });
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
+    const image = new Image();
+    image.onload = () => setCompanyMark(image);
+    image.src = '/brainsquared-mark-transparent.png';
+    return () => { image.onload = null; };
   }, []);
 
-  const fgRef = useRef<FGMethods | undefined>(undefined);
   useEffect(() => {
-    const fg = fgRef.current;
-    if (!fg) return;
-    (fg.d3Force('charge') as { strength?: (v: number) => void } | undefined)?.strength?.(-160);
-    (fg.d3Force('link') as { distance?: (v: number) => void } | undefined)?.distance?.(58);
-  }, [data]);
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
-  function radiusOf(n: GraphNode): number {
-    const base = NODE_RADIUS[n.type] ?? 4.6;
-    return hi.has(n.id) ? base + 3 : base;
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    const update = () => setSize({ width: element.clientWidth, height: element.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!size.width || !size.height || !fgRef.current) return;
+    const duration = reducedMotion ? 0 : 360;
+    if (activeDepartment === 'all' || activeDepartment === 'shared') {
+      fgRef.current.zoomToFit(duration, 74);
+      return;
+    }
+    const hub = data.nodes.find((node) => node.id === departmentId(activeDepartment));
+    if (!hub) return;
+    fgRef.current.centerAt(hub.fx * 1.24, hub.fy * 1.24, duration);
+    fgRef.current.zoom(1.28, duration);
+  }, [activeDepartment, data.nodes, reducedMotion, size.height, size.width]);
+
+  function isDepartmentActive(department: Department | 'company') {
+    if (department === 'company' || activeDepartment === 'all') return true;
+    if (activeDepartment === 'shared') {
+      return graph.nodes.some((node) => sharedIds.has(node.id) && normalizeDepartment(node.team) === department);
+    }
+    return department === activeDepartment;
   }
-  function colorOf(n: GraphNode): string {
-    return TYPE_COLORS[n.type] ?? STATUS_COLORS[n.status] ?? color.textMuted;
+
+  function isNodeActive(node: GraphNode) {
+    if (node.layoutKind !== 'item') return isDepartmentActive(node.department);
+    const departmentMatch = activeDepartment === 'all'
+      || (activeDepartment === 'shared' ? sharedIds.has(node.id) : node.department === activeDepartment);
+    const focusMatch = activeIds.size === 0 || activeIds.has(node.id);
+    return departmentMatch && focusMatch;
+  }
+
+  function nodeOpacity(node: GraphNode) {
+    return isNodeActive(node) ? 1 : 0.09;
+  }
+
+  function radiusOf(node: GraphNode) {
+    if (node.layoutKind === 'company') return 23;
+    if (node.layoutKind === 'department') return 9;
+    const base = NODE_RADIUS[node.type] ?? 4.5;
+    return activeIds.has(node.id) ? base + 2.4 : base;
+  }
+
+  function itemColor(node: GraphNode) {
+    return TYPE_COLORS[node.type] ?? STATUS_COLORS[node.status] ?? color.textMuted;
+  }
+
+  function zoomBy(factor: number) {
+    const current = fgRef.current?.zoom() ?? 1;
+    fgRef.current?.zoom(current * factor, reducedMotion ? 0 : 280);
+  }
+
+  function fitGraph() {
+    fgRef.current?.zoomToFit(reducedMotion ? 0 : 420, 74);
+  }
+
+  function resetGraph() {
+    onDepartmentSelect('all');
+    fgRef.current?.centerAt(0, 0, reducedMotion ? 0 : 320);
+    fgRef.current?.zoomToFit(reducedMotion ? 0 : 420, 74);
+  }
+
+  function linkEndpointId(endpoint: string | number | GraphNode | undefined) {
+    return String(typeof endpoint === 'object' ? endpoint?.id : endpoint);
+  }
+
+  function isLinkActive(link: GraphLink) {
+    const sourceId = linkEndpointId(link.source);
+    const targetId = linkEndpointId(link.target);
+    if (activeDepartment === 'shared') {
+      return link.linkKind === 'relationship' && Boolean(link.crossDepartment);
+    }
+    if (activeDepartment !== 'all') {
+      return link.department === activeDepartment
+        || (link.linkKind === 'relationship' && sharedIds.has(sourceId) && sharedIds.has(targetId));
+    }
+    if (activeIds.size > 0 && link.linkKind === 'relationship') {
+      return activeIds.has(sourceId) && activeIds.has(targetId);
+    }
+    return true;
+  }
+
+  function handleNodeClick(node: GraphNode) {
+    if (node.layoutKind === 'company') {
+      resetGraph();
+      return;
+    }
+    if (node.layoutKind === 'department') {
+      onDepartmentSelect(node.department as Department);
+      return;
+    }
+    onNodeClick(node.id);
   }
 
   return (
-    <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div ref={containerRef} className="graph-stage constellation-stage">
       <ForceGraph2D
         ref={fgRef}
         width={size.width || undefined}
@@ -96,76 +319,149 @@ export default function GraphView({ graph, highlightIds, onNodeClick }: {
         graphData={data}
         backgroundColor="rgba(0,0,0,0)"
         nodeId="id"
-        nodeLabel={(n: GraphNode) => `${n.type}: ${n.label}`}
-        linkColor={(l: GraphLink) => {
-          const sourceId = String(typeof l.source === 'object' ? l.source?.id : l.source);
-          const targetId = String(typeof l.target === 'object' ? l.target?.id : l.target);
-          return dimmed && !(hi.has(sourceId) && hi.has(targetId))
-            ? 'rgba(20,41,43,0.04)' : 'rgba(20,41,43,0.16)';
+        nodeLabel={(node: GraphNode) => node.layoutKind === 'department'
+          ? `Open ${node.department} department`
+          : node.layoutKind === 'company'
+            ? 'Show the complete company memory'
+            : `${node.type.replace('_', ' ')}: ${node.label}`}
+        linkColor={(link: GraphLink) => {
+          const active = isLinkActive(link);
+          if (!active) return 'rgba(28,64,66,0.025)';
+          if (link.linkKind === 'relationship') {
+            return link.crossDepartment ? 'rgba(8,174,177,0.46)' : 'rgba(44,83,84,0.14)';
+          }
+          const department = link.department ?? 'Operations';
+          return `${DEPARTMENT_META[department].color}${link.linkKind === 'spine' ? '72' : '48'}`;
         }}
-        linkWidth={0.6}
+        linkWidth={(link: GraphLink) => {
+          if (!isLinkActive(link)) return 0.35;
+          if (link.linkKind === 'spine') return 1.7;
+          if (link.linkKind === 'branch') return 1.05;
+          return link.crossDepartment ? 1.35 : 0.6;
+        }}
+        linkCurvature={(link: GraphLink) => link.linkKind === 'relationship' ? 0.08 : 0}
         linkDirectionalArrowLength={0}
-        onNodeClick={(n: GraphNode) => onNodeClick(n.id)}
-        cooldownTicks={100}
+        onNodeClick={handleNodeClick}
+        onNodeHover={(node: GraphNode | null) => setHoveredId(node?.id ?? null)}
+        warmupTicks={0}
+        cooldownTicks={0}
         nodeRelSize={1}
-        nodeVal={(n: GraphNode) => {
-          const r = radiusOf(n);
-          return r * r;
+        nodeVal={(node: GraphNode) => {
+          const radius = radiusOf(node);
+          return radius * radius;
         }}
-        nodeColor={(n: GraphNode) => {
-          const isDim = dimmed && !hi.has(n.id);
-          return isDim ? 'rgba(100,116,139,0.20)' : colorOf(n);
-        }}
-        nodeCanvasObjectMode={() => 'before'}
-        nodeCanvasObject={(n: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
-          const x = n.x ?? 0;
-          const y = n.y ?? 0;
-          const r = radiusOf(n);
-          const isDim = dimmed && !hi.has(n.id);
-          const fill = isDim ? 'rgba(100,116,139,0.20)' : colorOf(n);
+        nodeCanvasObjectMode={() => 'replace'}
+        nodeCanvasObject={(node: GraphNode, context: CanvasRenderingContext2D, globalScale: number) => {
+          const x = node.x ?? node.fx;
+          const y = node.y ?? node.fy;
+          const radius = radiusOf(node);
+          const opacity = nodeOpacity(node);
+          context.save();
+          context.globalAlpha = opacity;
 
-          // soft glow halo, drawn under the library's own default circle
-          if (!isDim) {
-            ctx.beginPath();
-            ctx.arc(x, y, r, 0, 2 * Math.PI);
-            ctx.shadowColor = fill;
-            ctx.shadowBlur = 8;
-            ctx.fillStyle = fill;
-            ctx.fill();
-            ctx.shadowBlur = 0;
+          if (node.layoutKind === 'company') {
+            const glow = context.createRadialGradient(x, y, 2, x, y, radius * 2.2);
+            glow.addColorStop(0, 'rgba(8,174,177,0.28)');
+            glow.addColorStop(1, 'rgba(8,174,177,0)');
+            context.beginPath();
+            context.arc(x, y, radius * 2.2, 0, Math.PI * 2);
+            context.fillStyle = glow;
+            context.fill();
+            if (companyMark?.naturalWidth && companyMark.naturalHeight) {
+              const sourceSize = Math.min(companyMark.naturalWidth, companyMark.naturalHeight);
+              const sourceX = (companyMark.naturalWidth - sourceSize) / 2;
+              const sourceY = (companyMark.naturalHeight - sourceSize) / 2;
+              const drawSize = radius * 2.15;
+              context.drawImage(
+                companyMark,
+                sourceX,
+                sourceY,
+                sourceSize,
+                sourceSize,
+                x - drawSize / 2,
+                y - drawSize / 2,
+                drawSize,
+                drawSize,
+              );
+            }
+            context.restore();
+            return;
           }
 
-          if (hi.has(n.id)) {
-            ctx.beginPath();
-            ctx.arc(x, y, r + 2, 0, 2 * Math.PI);
-            ctx.strokeStyle = fill;
-            ctx.globalAlpha = 0.45;
-            ctx.lineWidth = 1.2;
-            ctx.stroke();
-            ctx.globalAlpha = 1;
+          const department = node.department as Department;
+          const departmentColor = DEPARTMENT_META[department].color;
+
+          if (node.layoutKind === 'department') {
+            context.beginPath();
+            context.arc(x, y, radius + 4, 0, Math.PI * 2);
+            context.fillStyle = DEPARTMENT_META[department].soft;
+            context.fill();
+            context.beginPath();
+            context.arc(x, y, radius, 0, Math.PI * 2);
+            context.fillStyle = '#ffffff';
+            context.fill();
+            context.strokeStyle = departmentColor;
+            context.lineWidth = 2.2;
+            context.stroke();
+            context.beginPath();
+            context.arc(x, y, 2.6, 0, Math.PI * 2);
+            context.fillStyle = departmentColor;
+            context.fill();
+
+            const distance = Math.hypot(x, y) || 1;
+            const labelX = x + (x / distance) * 35;
+            const labelY = y + (y / distance) * 35;
+            const fontSize = Math.max(5.5, 12 / globalScale);
+            context.font = `760 ${fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
+            context.textAlign = Math.abs(x) < 22 ? 'center' : x > 0 ? 'left' : 'right';
+            context.textBaseline = 'middle';
+            context.fillStyle = '#29484a';
+            context.fillText(department.toUpperCase(), labelX, labelY - fontSize * 0.45);
+            context.font = `550 ${Math.max(4.5, 8.5 / globalScale)}px Inter, ui-sans-serif, system-ui, sans-serif`;
+            context.fillStyle = '#78908f';
+            context.fillText(`${node.itemCount ?? 0} items`, labelX, labelY + fontSize * 0.62);
+            context.restore();
+            return;
           }
 
-          const fontSize = Math.max(3.6, 10.5 / globalScale);
-          ctx.font = `${fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'top';
-          ctx.fillStyle = isDim ? 'rgba(20,41,43,0.15)' : 'rgba(20,41,43,0.72)';
-          ctx.fillText(truncateLabel(n.label, 24), x, y + r + 2);
+          context.beginPath();
+          context.arc(x, y, radius + 2.8, 0, Math.PI * 2);
+          context.fillStyle = `${departmentColor}22`;
+          context.fill();
+          context.beginPath();
+          context.arc(x, y, radius, 0, Math.PI * 2);
+          context.fillStyle = itemColor(node);
+          context.fill();
+          context.strokeStyle = '#ffffff';
+          context.lineWidth = 1.3;
+          context.stroke();
+
+          if (activeIds.has(node.id)) {
+            context.beginPath();
+            context.arc(x, y, radius + 4.5, 0, Math.PI * 2);
+            context.strokeStyle = departmentColor;
+            context.globalAlpha = opacity * 0.7;
+            context.lineWidth = 1.2;
+            context.stroke();
+            context.globalAlpha = opacity;
+          }
+
+          const emphasized = hoveredId === node.id || activeIds.has(node.id);
+          const label = getGraphNodeLabelPresentation(node, globalScale, emphasized);
+          context.font = `${label.fontWeight} ${label.fontSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
+          context.textAlign = 'center';
+          context.textBaseline = 'top';
+          context.fillStyle = '#29484a';
+          context.fillText(label.text, x, y + radius + 3);
+          context.restore();
         }}
       />
-      <div
-        style={{
-          position: 'absolute', left: 16, bottom: 16, display: 'flex', flexWrap: 'wrap', gap: 10,
-          padding: '9px 12px', borderRadius: radius.md, background: 'rgba(255,255,255,0.88)',
-          border: `1px solid ${color.border}`, backdropFilter: 'blur(6px)', pointerEvents: 'none',
-        }}
-      >
-        {LEGEND.map((l) => (
-          <span key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: color.textMuted }}>
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: l.c }} />
-            {l.label}
-          </span>
-        ))}
+
+      <div className="map-control-rail" aria-label="Map controls">
+        <button onClick={() => zoomBy(1.25)} aria-label="Zoom in">+</button>
+        <button onClick={() => zoomBy(0.8)} aria-label="Zoom out">−</button>
+        <button onClick={fitGraph} aria-label="Fit map to screen">⌗</button>
+        <button onClick={resetGraph} aria-label="Reset map position">↺</button>
       </div>
     </div>
   );

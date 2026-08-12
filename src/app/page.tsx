@@ -1,272 +1,262 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
-import { ASSET_TYPES, type KGNode, type KGEdge } from '@/lib/types';
-import { supabase, getGraph } from '@/lib/supabase';
-import GraphView from '@/components/GraphView';
-import NodeDrawer from '@/components/NodeDrawer';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ROLE_STORAGE_KEY,
+  canAccessView,
+  normalizeDemoRole,
+  type DemoRole,
+} from '@/lib/access';
+import { ASSET_TYPES, type KGEdge, type KGNode, type SourceKind } from '@/lib/types';
+import {
+  captureDemoKnowledge,
+  decideDemoKnowledge,
+  editDemoKnowledge,
+} from '@/lib/demo-governance';
+import {
+  DEMO_IDENTITY_STORAGE_KEY,
+  parseStoredDemoIdentity,
+  type DemoIdentity,
+} from '@/lib/demo-identity';
+import type { Department } from '@/lib/departments';
+import { getGraph, supabase } from '@/lib/supabase';
+import LivingThoughtIntro from '@/components/LivingThoughtIntro';
+import { DemoLogin } from '@/components/DemoLogin';
+import AppShell, { type AppView } from '@/components/AppShell';
+import AskView from '@/components/AskView';
+import MemoryMapView from '@/components/MemoryMapView';
 import CapturePanel from '@/components/CapturePanel';
 import CouncilLog from '@/components/CouncilLog';
-import TaskPanel from '@/components/TaskPanel';
 import AnalyticsPanel from '@/components/AnalyticsPanel';
 import LibraryPanel from '@/components/LibraryPanel';
-import { IconInbox, IconScale, IconTarget, IconBarChart, IconBook, IconLink } from '@/components/icons';
-import { color, font, heroStyle, heroSubStyle, heroTitleStyle, pageStyle, radius } from '@/components/theme';
 
-type Tab = 'Start a task' | 'Capture' | 'Council Log' | 'Library' | 'Analytics' | 'Company Memory';
+type GraphData = { nodes: KGNode[]; edges: KGEdge[] };
+type DataMode = 'loading' | 'live' | 'demo';
 
-const STATUS_LEGEND: { label: string; c: string }[] = [
-  { label: 'Pending', c: color.pending },
-  { label: 'Approved', c: color.approved },
-  { label: 'Flagged', c: color.flagged },
-  { label: 'Superseded', c: color.superseded },
-];
+const HAS_LIVE_CONFIG = process.env.NEXT_PUBLIC_USE_FALLBACK !== '1'
+  && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
 export default function Home() {
-  const [graph, setGraph] = useState<{ nodes: KGNode[]; edges: KGEdge[] }>({ nodes: [], edges: [] });
-  const [tab, setTab] = useState<Tab>('Start a task');
+  const [showIntro, setShowIntro] = useState(true);
+  const [graph, setGraph] = useState<GraphData>({ nodes: [], edges: [] });
+  const [dataMode, setDataMode] = useState<DataMode>('loading');
+  const [view, setView] = useState<AppView>('ask');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [highlightIds, setHighlightIds] = useState<string[]>([]);
-  const [live, setLive] = useState(false);
-
-  const refetch = useCallback(async () => {
-    if (process.env.NEXT_PUBLIC_USE_FALLBACK === '1') {
-      setGraph(await (await fetch('/fallback-snapshot.json')).json());
-      return;
-    }
-    setGraph(await getGraph());
-  }, []);
+  const [role, setRole] = useState<DemoRole>('employee');
+  const [identity, setIdentity] = useState<DemoIdentity | null>(null);
+  const [identityReady, setIdentityReady] = useState(false);
+  const demoIdCounter = useRef(0);
+  const isSignedIn = identity !== null;
 
   useEffect(() => {
-    refetch();
-    if (process.env.NEXT_PUBLIC_USE_FALLBACK === '1') return;
-    const ch = supabase
-      .channel('kg')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'nodes' }, refetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'edges' }, refetch)
-      .subscribe((status) => setLive(status === 'SUBSCRIBED'));
-    return () => { supabase.removeChannel(ch); };
-  }, [refetch]);
+    const timeout = window.setTimeout(() => {
+      try {
+        const storedIdentity = parseStoredDemoIdentity(
+          window.localStorage.getItem(DEMO_IDENTITY_STORAGE_KEY),
+        );
+        setIdentity(storedIdentity);
+        setRole(
+          storedIdentity?.role
+          ?? normalizeDemoRole(window.localStorage.getItem(ROLE_STORAGE_KEY)),
+        );
+      } catch {
+        setIdentity(null);
+        setRole('employee');
+      } finally {
+        setIdentityReady(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
-  // Tracing knowledge jumps into the memory map so the highlight is visible.
+  const loadDemoGraph = useCallback(async () => {
+    const response = await fetch('/fallback-snapshot.json');
+    const snapshot = await response.json() as GraphData;
+    setGraph(snapshot);
+    setDataMode('demo');
+  }, []);
+
+  const refetch = useCallback(async () => {
+    if (!HAS_LIVE_CONFIG) {
+      await loadDemoGraph();
+      return;
+    }
+    try {
+      const liveGraph = await getGraph();
+      if (!liveGraph.nodes.length) {
+        await loadDemoGraph();
+        return;
+      }
+      setGraph(liveGraph);
+      setDataMode('live');
+    } catch {
+      await loadDemoGraph();
+    }
+  }, [loadDemoGraph]);
+
+  useEffect(() => {
+    if (!identityReady || !isSignedIn) return;
+
+    const frame = window.requestAnimationFrame(() => { void refetch(); });
+    if (!HAS_LIVE_CONFIG) return () => window.cancelAnimationFrame(frame);
+
+    const channel = supabase
+      .channel('brainsquared-memory')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'nodes' }, () => { void refetch(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'edges' }, () => { void refetch(); })
+      .subscribe();
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      void supabase.removeChannel(channel);
+    };
+  }, [identityReady, isSignedIn, refetch]);
+
+  const counts = useMemo(() => ({
+    knowledge: graph.nodes.filter((node) => ASSET_TYPES.includes(node.type) && node.status !== 'superseded').length,
+    actions: graph.nodes.filter((node) => node.type === 'agent_action').length,
+  }), [graph.nodes]);
+  const pendingCount = useMemo(
+    () => graph.nodes.filter((node) => ASSET_TYPES.includes(node.type) && node.status === 'pending').length,
+    [graph.nodes],
+  );
+
+  function changeRole(nextRole: DemoRole) {
+    setRole(nextRole);
+    setIdentity((currentIdentity) => {
+      if (!currentIdentity) return null;
+      const nextIdentity = { ...currentIdentity, role: nextRole };
+      try {
+        window.localStorage.setItem(DEMO_IDENTITY_STORAGE_KEY, JSON.stringify(nextIdentity));
+      } catch { /* device preference is optional */ }
+      return nextIdentity;
+    });
+    try {
+      window.localStorage.setItem(ROLE_STORAGE_KEY, nextRole);
+    } catch { /* device preference is optional */ }
+    if (!canAccessView(nextRole, view)) setView('ask');
+  }
+
+  function enterDemo(nextIdentity: DemoIdentity) {
+    setIdentity(nextIdentity);
+    setRole(nextIdentity.role);
+    setView('ask');
+    try {
+      window.localStorage.setItem(DEMO_IDENTITY_STORAGE_KEY, JSON.stringify(nextIdentity));
+      window.localStorage.setItem(ROLE_STORAGE_KEY, nextIdentity.role);
+    } catch { /* local demo storage is optional */ }
+  }
+
+  function signOut() {
+    setIdentity(null);
+    setRole('employee');
+    setView('ask');
+    setSelectedNodeId(null);
+    setHighlightIds([]);
+    try {
+      window.localStorage.removeItem(DEMO_IDENTITY_STORAGE_KEY);
+      window.localStorage.removeItem(ROLE_STORAGE_KEY);
+    } catch { /* local demo storage is optional */ }
+  }
+
   const highlightAndShow = useCallback((ids: string[]) => {
     setHighlightIds(ids);
-    if (ids.length > 0) setTab('Company Memory');
+    setSelectedNodeId(ids[0] ?? null);
+    setView('map');
   }, []);
 
   const openNode = useCallback((id: string) => {
     setSelectedNodeId(id);
-    setTab('Company Memory');
+    setView('map');
   }, []);
 
-  const councilCount = graph.nodes.filter(n => n.type === 'agent_action').length;
-  const libraryCount = graph.nodes.filter(n => ASSET_TYPES.includes(n.type) && n.status !== 'superseded').length;
+  function nextDemoId(prefix: string) {
+    demoIdCounter.current += 1;
+    return `demo-${prefix}-${Date.now()}-${demoIdCounter.current}`;
+  }
 
-  const NAV_GROUPS: { label: string; items: { id: Tab; label: string; icon: typeof IconInbox; count?: number }[] }[] = [
-    {
-      label: 'Workspace',
-      items: [
-        { id: 'Start a task', label: 'Start a task', icon: IconTarget },
-        { id: 'Capture', label: 'Capture', icon: IconInbox },
-        { id: 'Council Log', label: 'Council Log', icon: IconScale, count: councilCount },
-        { id: 'Library', label: 'Library', icon: IconBook, count: libraryCount },
-        { id: 'Analytics', label: 'Analytics', icon: IconBarChart },
-      ],
-    },
-    {
-      label: 'Explore',
-      items: [{ id: 'Company Memory', label: 'Company Memory', icon: IconLink }],
-    },
-  ];
+  function onDemoCapture(input: {
+    text: string;
+    uploader: string;
+    sourceKind: SourceKind;
+    department: Department;
+  }): string | null {
+    const result = captureDemoKnowledge(graph, {
+      ...input,
+      id: nextDemoId('capture'),
+      createdAt: new Date().toISOString(),
+    });
+    if (!result.ok) return null;
+    setGraph(result.graph);
+    return result.nodeId ?? null;
+  }
+
+  function onDemoEdit(input: { nodeId: string; content: string; context: string; editor: string }): string | null {
+    const result = editDemoKnowledge(graph, {
+      ...input,
+      newNodeId: nextDemoId('version'),
+      createdAt: new Date().toISOString(),
+    });
+    if (!result.ok) return null;
+    setGraph(result.graph);
+    return result.nodeId ?? null;
+  }
+
+  function onDemoDecision(nodeId: string, decision: 'approve' | 'needs_changes'): string | null {
+    const result = decideDemoKnowledge(graph, nodeId, decision);
+    if (!result.ok) return result.error ?? 'That decision could not be saved.';
+    setGraph(result.graph);
+    return null;
+  }
 
   return (
-    <main style={{ display: 'flex', height: '100vh', fontFamily: font.family, background: color.bg }}>
-      {/* Sidebar — dark teal shell per the mock */}
-      <aside
-        style={{
-          width: 236,
-          flex: '0 0 236px',
-          display: 'flex',
-          flexDirection: 'column',
-          background: `radial-gradient(circle at 20% 0%, rgba(15,157,152,0.22), transparent 30%), ${color.shell}`,
-          color: color.shellText,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '18px 16px', borderBottom: `1px solid ${color.shellBorder}` }}>
-          <div
-            style={{
-              width: 36, height: 36, borderRadius: radius.md, flexShrink: 0,
-              display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 14,
-              color: '#052622', background: `linear-gradient(135deg, #35c6be, ${color.brand})`,
-              boxShadow: '0 8px 20px rgba(15,157,152,0.28)',
-            }}
+    <>
+      {showIntro && <LivingThoughtIntro onComplete={() => setShowIntro(false)} />}
+      {identityReady && !identity && (
+        <div className={showIntro ? 'dashboard-behind-intro' : 'dashboard-enter'}>
+          <DemoLogin initialRole={role} onSubmit={enterDemo} />
+        </div>
+      )}
+      {identityReady && identity && (
+        <div className={showIntro ? 'dashboard-behind-intro' : 'dashboard-enter'}>
+          <AppShell
+            activeView={view}
+            onViewChange={setView}
+            counts={counts}
+            dataMode={dataMode}
+            role={role}
+            identity={identity}
+            pendingCount={pendingCount}
+            onRoleChange={changeRole}
+            onSignOut={signOut}
           >
-            B²
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.2 }}>BrainSquared</div>
-            <div style={{ fontSize: 11, color: color.shellTextMuted, lineHeight: 1.3 }}>Organizational AI Memory</div>
-          </div>
-        </div>
+            {view === 'ask' && <AskView graph={graph} dataMode={dataMode} onHighlight={highlightAndShow} />}
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px 16px' }}>
-          {NAV_GROUPS.map((group) => (
-            <div key={group.label}>
-              <div
-                style={{
-                  margin: '14px 8px 6px', color: color.shellTextFaint, fontSize: 11,
-                  fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em',
-                }}
-              >
-                {group.label}
-              </div>
-              {group.items.map(({ id, label, icon: Icon, count }) => {
-                const active = tab === id;
-                return (
-                  <button
-                    key={id}
-                    onClick={() => setTab(id)}
-                    aria-current={active ? 'page' : undefined}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 10, width: '100%',
-                      padding: '10px 10px', borderRadius: radius.sm, border: 'none',
-                      textAlign: 'left', fontSize: 13.5, fontWeight: active ? 700 : 500,
-                      background: active
-                        ? 'linear-gradient(90deg, rgba(15,157,152,0.30), rgba(15,157,152,0.08))'
-                        : 'transparent',
-                      color: active ? '#ffffff' : color.shellTextMuted,
-                      boxShadow: active ? 'inset 3px 0 #2fd0c5' : 'none',
-                      transition: 'background 150ms ease, color 150ms ease',
-                      margin: '2px 0',
-                    }}
-                  >
-                    <Icon size={17} style={{ flexShrink: 0, color: active ? '#5eead4' : color.shellTextFaint }} />
-                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-                    {typeof count === 'number' && count > 0 && (
-                      <span
-                        style={{
-                          fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: radius.pill,
-                          background: 'rgba(255,255,255,0.10)', color: color.shellTextMuted,
-                        }}
-                      >
-                        {count}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-
-        <div style={{ borderTop: `1px solid ${color.shellBorder}`, padding: '14px 16px' }}>
-          <div
-            style={{
-              fontSize: 11, fontWeight: 800, color: color.shellTextFaint,
-              textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10,
-            }}
-          >
-            Node status
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-            {STATUS_LEGEND.map((s) => (
-              <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: color.shellTextMuted }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.c, flexShrink: 0 }} />
-                {s.label}
-              </div>
-            ))}
-          </div>
-        </div>
-      </aside>
-
-      {/* Main column */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <header
-          style={{
-            height: 56, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '0 24px', borderBottom: `1px solid ${color.border}`, background: 'rgba(255,255,255,0.92)',
-            backdropFilter: 'blur(14px)', zIndex: 10,
-          }}
-        >
-          <div style={{ fontSize: 13, color: color.textFaint }}>
-            BrainSquared <span style={{ color: color.borderStrong, margin: '0 6px' }}>/</span>
-            <span style={{ color: color.text, fontWeight: 700 }}>{tab}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span
-              style={{
-                fontSize: 12, color: color.textMuted, border: `1px solid ${color.border}`,
-                borderRadius: radius.pill, padding: '5px 12px', background: color.surface,
-              }}
-            >
-              {graph.nodes.length} nodes · {graph.edges.length} edges
-            </span>
-            <span
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700,
-                padding: '5px 12px', borderRadius: radius.pill,
-                color: live ? color.brandText : color.textFaint,
-                background: live ? color.brandSoft : color.surface2,
-                border: `1px solid ${live ? '#c4e9e5' : color.border}`,
-              }}
-            >
-              <span
-                style={{
-                  width: 7, height: 7, borderRadius: '50%',
-                  background: live ? color.brand : color.textFaint,
-                  boxShadow: live ? `0 0 0 3px ${color.brandSoft}` : 'none',
-                }}
+            {view === 'map' && (
+              <MemoryMapView
+                graph={graph}
+                selectedNodeId={selectedNodeId}
+                onSelectNode={setSelectedNodeId}
+                initialHighlightIds={highlightIds}
+                onClearHighlight={() => setHighlightIds([])}
+                role={role}
+                dataMode={dataMode}
+                onDemoEdit={onDemoEdit}
               />
-              {live ? 'Live' : 'Connecting'}
-            </span>
-          </div>
-        </header>
+            )}
 
-        {tab === 'Company Memory' ? (
-          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '24px 32px 24px' }}>
-            <div style={{ ...heroStyle, marginBottom: 16 }}>
-              <div>
-                <h1 style={heroTitleStyle}>Company memory map</h1>
-                <p style={heroSubStyle}>
-                  Every asset, person, source and Council verdict — live. Click any node to see its content, why it works, and where it came from.
-                </p>
+            {view === 'library' && <div className="standard-page"><LibraryPanel graph={graph} onSelect={openNode} /></div>}
+            {view === 'capture' && <div className="standard-page"><CapturePanel onDone={refetch} dataMode={dataMode} onDemoCapture={onDemoCapture} /></div>}
+            {view === 'librarians' && canAccessView(role, 'librarians') && (
+              <div className="standard-page">
+                <CouncilLog graph={graph} onHighlight={highlightAndShow} role={role} dataMode={dataMode} onDecision={onDemoDecision} />
               </div>
-              {highlightIds.length > 0 && (
-                <button
-                  onClick={() => setHighlightIds([])}
-                  style={{
-                    border: `1px solid ${color.borderStrong}`, background: color.surface, borderRadius: radius.sm,
-                    padding: '8px 14px', fontSize: 13, fontWeight: 600, color: color.text, fontFamily: font.family,
-                  }}
-                >
-                  Clear highlight
-                </button>
-              )}
-            </div>
-            <section
-              style={{
-                flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden',
-                border: `1px solid ${color.border}`, borderRadius: radius.lg,
-                background: 'linear-gradient(#ffffff, #f8fbfa)', boxShadow: '0 1px 2px rgba(23,50,53,0.04)',
-              }}
-            >
-              <GraphView graph={graph} highlightIds={highlightIds} onNodeClick={setSelectedNodeId} />
-              {selectedNodeId && (
-                <NodeDrawer graph={graph} nodeId={selectedNodeId} onClose={() => setSelectedNodeId(null)} onJump={setSelectedNodeId} />
-              )}
-            </section>
-          </div>
-        ) : (
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-            <div style={pageStyle}>
-              {tab === 'Start a task' && <TaskPanel onHighlight={highlightAndShow} graph={graph} />}
-              {tab === 'Capture' && <CapturePanel onDone={refetch} />}
-              {tab === 'Council Log' && <CouncilLog graph={graph} onHighlight={highlightAndShow} />}
-              {tab === 'Library' && <LibraryPanel graph={graph} onSelect={openNode} />}
-              {tab === 'Analytics' && <AnalyticsPanel />}
-            </div>
-          </div>
-        )}
-      </div>
-    </main>
+            )}
+            {view === 'insights' && <div className="standard-page"><AnalyticsPanel graph={graph} /></div>}
+          </AppShell>
+        </div>
+      )}
+    </>
   );
 }
