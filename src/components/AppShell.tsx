@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import BrandMark from '@/components/BrandMark';
 import { canAccessView, type DemoRole } from '@/lib/access';
+import type { DemoIdentity } from '@/lib/demo-identity';
 import {
   IconBarChart,
   IconBook,
@@ -29,8 +30,10 @@ export default function AppShell({
   counts,
   dataMode,
   role,
+  identity,
   pendingCount,
   onRoleChange,
+  onSignOut,
   children,
 }: {
   activeView: AppView;
@@ -38,16 +41,29 @@ export default function AppShell({
   counts: { knowledge: number; actions: number };
   dataMode: 'loading' | 'live' | 'demo';
   role: DemoRole;
+  identity: DemoIdentity;
   pendingCount: number;
   onRoleChange: (role: DemoRole) => void;
+  onSignOut: () => void;
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const activeLabel = NAV_ITEMS.find((item) => item.id === activeView)?.label ?? 'BrainSquared';
+  const initials = identity.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
 
   function navigate(view: AppView) {
     onViewChange(view);
     setMenuOpen(false);
+  }
+
+  function signOut() {
+    setMenuOpen(false);
+    onSignOut();
   }
 
   return (
@@ -89,7 +105,15 @@ export default function AppShell({
         </div>
 
         <div className="sidebar-footer">
-          <BrandMark className="sidebar-footer-mark" size={30} alt="BrainSquared" />
+          <div className="sidebar-identity">
+            <span className="sidebar-avatar" aria-hidden="true">{initials || 'B²'}</span>
+            <span className="sidebar-identity-copy">
+              <strong>{identity.name}</strong>
+              <small>{role === 'executive' ? 'C-Suite demo' : 'Employee demo'}</small>
+            </span>
+            <button type="button" onClick={signOut}>Sign out</button>
+          </div>
+          <BrandMark className="sidebar-footer-mark" size={25} alt="" />
         </div>
       </aside>
 
